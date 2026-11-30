@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useState } from "react";
-import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
+import { CheckCircle2, AlertCircle, Sparkles, X } from "lucide-react";
 
 type ToastType = "success" | "error" | "info";
 
@@ -46,21 +46,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto glass-panel rounded-xl p-3.5 shadow-2xl flex items-start gap-3 animate-slide-up border border-[#29292E]"
+            className="pointer-events-auto bg-[#FFFFFF] rounded-2xl p-3.5 shadow-lg shadow-slate-900/10 flex items-start gap-3 animate-slide-up border border-[#E2E8F0]"
           >
             {t.type === "success" && (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2
+                className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5"
+                strokeWidth={1.75}
+              />
             )}
             {t.type === "error" && (
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+              <AlertCircle
+                className="w-5 h-5 text-rose-600 shrink-0 mt-0.5"
+                strokeWidth={1.75}
+              />
             )}
             {t.type === "info" && (
-              <Info className="w-5 h-5 text-[#FF7A1A] shrink-0 mt-0.5" />
+              <Sparkles
+                className="w-5 h-5 text-[#F97316] shrink-0 mt-0.5"
+                strokeWidth={1.75}
+              />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-[#F5F5F5]">{t.title}</p>
+              <p className="text-sm font-semibold text-[#0F172A]">{t.title}</p>
               {t.description && (
-                <p className="text-xs text-[#A1A1AA] mt-0.5 leading-relaxed">
+                <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
                   {t.description}
                 </p>
               )}
@@ -69,9 +78,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss notification"
-              className="text-[#A1A1AA] hover:text-[#F5F5F5] transition-colors"
+              className="text-[#64748B] hover:text-[#0F172A] transition-colors p-0.5 rounded-lg"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         ))}

@@ -4,19 +4,19 @@ import { Compass } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#29292E] bg-[#0B0B0D] mt-20">
+    <footer className="border-t border-[#E2E8F0] bg-[#FFFFFF] mt-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2 space-y-3">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#FF7A1A] flex items-center justify-center">
-                <Compass className="w-4 h-4 text-[#0B0B0D]" strokeWidth={2.3} />
+              <div className="w-8 h-8 rounded-xl bg-[#0F766E] flex items-center justify-center">
+                <Compass className="w-4 h-4 text-white" strokeWidth={1.75} />
               </div>
-              <span className="text-base font-bold text-[#F5F5F5]">
-                Voyage<span className="text-[#FF7A1A]">AI</span>
+              <span className="font-display text-base font-extrabold text-[#0F172A]">
+                Voyage<span className="text-[#0F766E]">AI</span>
               </span>
             </Link>
-            <p className="text-sm text-[#A1A1AA] max-w-md leading-relaxed">
+            <p className="text-sm text-[#64748B] max-w-md leading-relaxed">
               Your AI-powered travel companion for realistic day-by-day
               itineraries, transparent budget estimates, and interactive route
               discovery.
@@ -24,19 +24,19 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#F5F5F5] mb-3">
+            <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#0F172A] mb-3">
               Navigation
             </h4>
-            <ul className="space-y-2 text-sm text-[#A1A1AA]">
+            <ul className="space-y-2 text-sm text-[#64748B]">
               <li>
-                <Link href="/" className="hover:text-[#FF7A1A] transition-colors">
+                <Link href="/" className="hover:text-[#0F766E] transition-colors">
                   Home
                 </Link>
               </li>
               <li>
                 <Link
                   href="/explore"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   Explore Destinations
                 </Link>
@@ -44,7 +44,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/plan"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   Plan a Trip
                 </Link>
@@ -52,7 +52,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/my-trips"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   My Trips
                 </Link>
@@ -61,14 +61,14 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#F5F5F5] mb-3">
+            <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#0F172A] mb-3">
               Company
             </h4>
-            <ul className="space-y-2 text-sm text-[#A1A1AA]">
+            <ul className="space-y-2 text-sm text-[#64748B]">
               <li>
                 <Link
                   href="/#how-it-works"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   About
                 </Link>
@@ -76,7 +76,7 @@ export function Footer() {
               <li>
                 <a
                   href="mailto:hello@voyageai.app"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   Contact
                 </a>
@@ -84,7 +84,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/legal#privacy"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   Privacy
                 </Link>
@@ -92,7 +92,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/legal#terms"
-                  className="hover:text-[#FF7A1A] transition-colors"
+                  className="hover:text-[#0F766E] transition-colors"
                 >
                   Terms
                 </Link>
@@ -101,11 +101,11 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-[#29292E] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#A1A1AA]">
+        <div className="mt-10 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
           <p>© {new Date().getFullYear()} VoyageAI. All rights reserved.</p>
           <p>
-            AI itineraries & budgets are planning estimates. Verify live
-            pricing and hours before booking.
+            AI itineraries &amp; budgets are planning estimates, not confirmed
+            bookings.
           </p>
         </div>
       </div>
