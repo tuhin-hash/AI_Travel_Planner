@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, Sparkles, ArrowRight } from "lucide-react";
 
 export function HeroSearch() {
   const router = useRouter();
@@ -21,25 +21,29 @@ export function HeroSearch() {
   return (
     <form
       onSubmit={handleSearch}
-      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-2 rounded-2xl glass-panel shadow-2xl max-w-xl"
+      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl sm:rounded-full bg-[#FFFFFF] border border-[#E2E8F0] shadow-lg shadow-slate-900/5 max-w-xl focus-within:border-[#0F766E] transition-colors"
     >
       <div className="relative flex-1 flex items-center">
-        <Search className="w-4 h-4 text-[#A1A1AA] ml-3 shrink-0" />
+        <Search
+          className="w-4 h-4 text-[#64748B] ml-3.5 shrink-0"
+          strokeWidth={1.75}
+        />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Where to? (e.g., Tokyo, Goa, Paris)"
           aria-label="Search destination"
-          className="w-full bg-transparent px-3 py-2.5 text-sm text-[#F5F5F5] placeholder:text-[#A1A1AA] focus:outline-none"
+          className="w-full bg-transparent px-3 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
         />
       </div>
       <button
         type="submit"
-        className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold bg-[#FF7A1A] hover:bg-[#FF914D] text-[#0B0B0D] transition-colors shrink-0"
+        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl sm:rounded-full text-sm font-semibold bg-[#F97316] hover:bg-[#EA580C] text-white transition-colors shrink-0 shadow-sm"
       >
+        <Sparkles className="w-4 h-4" strokeWidth={1.75} />
         Start Planning
-        <ArrowRight className="w-4 h-4" />
+        <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
       </button>
     </form>
   );
