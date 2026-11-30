@@ -24,42 +24,42 @@ const CATEGORIES: Array<{
   key: keyof BudgetCategoryBreakdown;
   label: string;
   color: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }> = [
   {
     key: "accommodation",
     label: "Accommodation",
-    color: "bg-[#FF7A1A]",
+    color: "bg-[#0F766E]",
     icon: BedDouble,
   },
   {
     key: "food",
     label: "Food & Dining",
-    color: "bg-amber-400",
+    color: "bg-[#F97316]",
     icon: Utensils,
   },
   {
     key: "transportation",
     label: "Transportation",
-    color: "bg-sky-400",
+    color: "bg-sky-500",
     icon: Car,
   },
   {
     key: "activities",
     label: "Activities",
-    color: "bg-emerald-400",
+    color: "bg-emerald-500",
     icon: Ticket,
   },
   {
     key: "shopping",
     label: "Shopping",
-    color: "bg-violet-400",
+    color: "bg-violet-500",
     icon: ShoppingBag,
   },
   {
     key: "miscellaneous",
     label: "Miscellaneous",
-    color: "bg-zinc-400",
+    color: "bg-slate-400",
     icon: Sparkles,
   },
 ];
@@ -79,22 +79,22 @@ export function BudgetBreakdown({
       : 0;
 
   return (
-    <section className="card-surface p-6 space-y-6">
+    <section className="card-surface p-5 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#F5F5F5]">
+          <h2 className="font-display text-lg font-bold text-[#0F172A]">
             Estimated Budget Breakdown
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5 flex items-center gap-1.5">
-            <Info className="w-3.5 h-3.5 text-[#FF7A1A]" />
-            Planning estimates only — not live booking prices.
+          <p className="text-xs text-[#64748B] mt-0.5 flex items-center gap-1.5">
+            <Info className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.75} />
+            AI planning estimates only — not live booking prices.
           </p>
         </div>
         <span
-          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${
+          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border self-start sm:self-auto ${
             overBudget
-              ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-              : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+              ? "bg-rose-50 text-rose-700 border-rose-200"
+              : "bg-[#F0FDFA] text-[#0F766E] border-teal-200"
           }`}
         >
           {overBudget
@@ -104,24 +104,36 @@ export function BudgetBreakdown({
       </div>
 
       {/* Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl bg-[#1C1C20] border border-[#29292E] p-4">
-          <p className="text-xs text-[#A1A1AA]">Total Budget</p>
-          <p className="text-xl font-bold text-[#F5F5F5] mt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3.5">
+          <p className="text-xs text-[#64748B] font-medium">Total Budget</p>
+          <p className="font-display text-lg font-extrabold text-[#0F172A] mt-0.5">
             {formatCurrency(totalBudget, currency)}
           </p>
         </div>
-        <div className="rounded-xl bg-[#1C1C20] border border-[#29292E] p-4">
-          <p className="text-xs text-[#A1A1AA]">Estimated Expenses</p>
-          <p className="text-xl font-bold text-[#FF7A1A] mt-1">
+        <div className="rounded-xl bg-[#FFF7ED] border border-[#FED7AA] p-3.5">
+          <p className="text-xs text-[#EA580C] font-medium">Estimated Spend</p>
+          <p className="font-display text-lg font-extrabold text-[#EA580C] mt-0.5">
             {formatCurrency(estimatedTotalCost, currency)}
           </p>
         </div>
-        <div className="rounded-xl bg-[#1C1C20] border border-[#29292E] p-4">
-          <p className="text-xs text-[#A1A1AA]">Remaining Buffer</p>
+        <div
+          className={`rounded-xl border p-3.5 ${
+            overBudget
+              ? "bg-rose-50 border-rose-200"
+              : "bg-[#F0FDFA] border-teal-200"
+          }`}
+        >
           <p
-            className={`text-xl font-bold mt-1 ${
-              overBudget ? "text-rose-400" : "text-emerald-400"
+            className={`text-xs font-medium ${
+              overBudget ? "text-rose-700" : "text-[#0F766E]"
+            }`}
+          >
+            Remaining Buffer
+          </p>
+          <p
+            className={`font-display text-lg font-extrabold mt-0.5 ${
+              overBudget ? "text-rose-700" : "text-[#0F766E]"
             }`}
           >
             {formatCurrency(remainingBudget, currency)}
@@ -130,7 +142,7 @@ export function BudgetBreakdown({
       </div>
 
       {/* Category Progress Bars */}
-      <div className="space-y-3.5">
+      <div className="space-y-3">
         {CATEGORIES.map(({ key, label, color, icon: Icon }) => {
           const amount = breakdown[key] ?? 0;
           const pct =
@@ -139,19 +151,19 @@ export function BudgetBreakdown({
               : 0;
           return (
             <div key={key} className="space-y-1.5">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-[#F5F5F5] font-medium">
-                  <Icon className="w-4 h-4 text-[#A1A1AA]" />
+              <div className="flex items-center justify-between text-xs sm:text-sm">
+                <span className="flex items-center gap-2 text-[#0F172A] font-medium">
+                  <Icon className="w-4 h-4 text-[#64748B]" strokeWidth={1.5} />
                   {label}
                 </span>
-                <span className="text-[#A1A1AA]">
-                  <strong className="text-[#F5F5F5] font-semibold">
+                <span className="text-[#64748B]">
+                  <strong className="text-[#0F172A] font-semibold">
                     {formatCurrency(amount, currency)}
                   </strong>{" "}
                   <span className="text-xs">({pct}%)</span>
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-[#1C1C20] overflow-hidden">
+              <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                 <div
                   className={`h-full rounded-full ${color} transition-all duration-500`}
                   style={{ width: `${Math.min(100, pct)}%` }}
@@ -162,7 +174,7 @@ export function BudgetBreakdown({
         })}
       </div>
 
-      <p className="text-xs text-[#A1A1AA] leading-relaxed pt-2 border-t border-[#29292E]">
+      <p className="text-xs text-[#64748B] leading-relaxed pt-3 border-t border-[#E2E8F0]">
         {summary}
       </p>
     </section>
