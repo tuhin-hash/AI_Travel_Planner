@@ -51,8 +51,8 @@ export default function SavedTripDetailPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <div className="h-44 rounded-2xl bg-[#151518] border border-[#29292E] animate-pulse" />
-        <div className="h-72 rounded-2xl bg-[#151518] border border-[#29292E] animate-pulse" />
+        <div className="h-44 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] animate-pulse" />
+        <div className="h-72 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] animate-pulse" />
       </div>
     );
   }
@@ -60,16 +60,16 @@ export default function SavedTripDetailPage() {
   if (error || !trip) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center space-y-4">
-        <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
-        <h1 className="text-xl font-bold text-[#F5F5F5]">
+        <AlertCircle className="w-10 h-10 text-rose-600 mx-auto" strokeWidth={1.75} />
+        <h1 className="font-display text-xl font-bold text-[#0F172A]">
           Unable to open trip
         </h1>
-        <p className="text-sm text-[#A1A1AA]">
+        <p className="text-sm text-[#64748B]">
           {error ?? "This trip could not be found."}
         </p>
         <Link
           href="/my-trips"
-          className="inline-flex px-5 py-2.5 rounded-xl text-sm font-semibold bg-[#FF7A1A] text-[#0B0B0D]"
+          className="inline-flex px-5 py-2.5 rounded-full text-sm font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white"
         >
           Back to My Trips
         </Link>
