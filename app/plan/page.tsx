@@ -83,16 +83,16 @@ export default function PlanPage() {
             </div>
             <p className="text-xs text-muted leading-relaxed">
               Once your itinerary is generated, you&apos;ll enter the 3-column
-              trip workspace with a sticky interactive Google Map, category
-              markers, and one-click directions.
+              trip workspace with a sticky interactive OpenStreetMap, category
+              markers, POI search, and OSRM daily routes.
             </p>
             <a
-              href="https://www.google.com/maps"
+              href="https://www.openstreetmap.org"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand-hover"
             >
-              Explore Google Maps
+              Explore OpenStreetMap
               <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
             </a>
           </div>

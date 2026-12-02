@@ -11,7 +11,7 @@ interface ServiceHealth {
   services: {
     ai: { status: AIStatus; model: string };
     auth: { status: ConnStatus };
-    maps: { status: ConnStatus };
+    maps: { status: ConnStatus; provider?: string };
   };
 }
 
@@ -45,28 +45,8 @@ export function ServiceStatusBadge() {
       })
       .catch(() => {});
 
-    const handleMapAuthError = () => {
-      setHealth((prev) =>
-        prev
-          ? {
-              ...prev,
-              allLive: false,
-              services: {
-                ...prev.services,
-                maps: { status: "error" },
-              },
-            }
-          : prev
-      );
-    };
-
-    window.addEventListener("voyageai:gm_auth_failure", handleMapAuthError);
     return () => {
       mounted = false;
-      window.removeEventListener(
-        "voyageai:gm_auth_failure",
-        handleMapAuthError
-      );
     };
   }, []);
 
@@ -176,7 +156,7 @@ export function ServiceStatusBadge() {
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-foreground font-medium">
-                Google Maps
+                Maps (OSM / OSRM)
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusPillClasses(

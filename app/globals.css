@@ -127,3 +127,30 @@ h4,
     transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 }
+
+/* Leaflet OpenStreetMap theme styling */
+.leaflet-container {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  background-color: var(--bg-subtle);
+  z-index: 1;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background-color: #172033;
+  color: #f8fafc;
+  border: 1px solid #334155;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(11, 18, 32, 0.8) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #2dd4bf !important;
+}

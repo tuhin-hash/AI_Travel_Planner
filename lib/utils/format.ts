@@ -17,27 +17,25 @@ export function formatCurrency(amount: number, currency: Currency): string {
 }
 
 export function buildGoogleMapsSearchUrl(query: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(query)}`;
 }
 
 export function buildGoogleMapsDirectionsUrl(destinationQuery: string): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destinationQuery)}`;
+  return `https://www.openstreetmap.org/directions?route=%3B${encodeURIComponent(
+    destinationQuery
+  )}`;
+}
+
+export function buildOSMMarkerUrl(lat: number, lon: number): string {
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`;
 }
 
 export function buildGoogleMapsMultiStopRouteUrl(queries: string[]): string {
   const clean = queries.map((q) => q.trim()).filter(Boolean);
-  if (clean.length === 0) return "https://www.google.com/maps";
-  if (clean.length === 1) return buildGoogleMapsDirectionsUrl(clean[0]);
-  const origin = encodeURIComponent(clean[0]);
-  const destination = encodeURIComponent(clean[clean.length - 1]);
-  const waypoints =
-    clean.length > 2
-      ? `&waypoints=${clean
-          .slice(1, -1)
-          .map((w) => encodeURIComponent(w))
-          .join("|")}`
-      : "";
-  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${waypoints}`;
+  if (clean.length === 0) return "https://www.openstreetmap.org";
+  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(
+    clean[0]
+  )}`;
 }
 
 export function extractPlacesFromItinerary(itinerary: TripItinerary): MapPlace[] {

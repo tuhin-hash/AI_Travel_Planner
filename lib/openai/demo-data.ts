@@ -140,7 +140,7 @@ const DESTINATION_TEMPLATES: Record<string, DestinationTemplate> = {
     areas: ["Le Marais & Île de la Cité", "Louvre & Saint-Germain", "Montmartre & Eiffel Tower"],
     attractions: [
       {
-        name: "Louvre Museum Wing Tour",
+        name: "Louvre Museum",
         description: "Explore the Denon and Richelieu wings focusing on Renaissance and classical sculpture.",
         category: "culture",
         location: "Rue de Rivoli, 1st Arr.",

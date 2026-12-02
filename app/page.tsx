@@ -59,7 +59,7 @@ const FEATURES = [
     icon: MapIcon,
     title: "Interactive Maps",
     description:
-      "Visualize attractions, restaurants, and activities on Google Maps with instant directions links.",
+      "Visualize attractions, restaurants, hotels, and daily OSRM routes on OpenStreetMap with zero API fees.",
   },
   {
     icon: Bookmark,
@@ -125,7 +125,7 @@ export default function HomePage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-brand" strokeWidth={1.75} />
-                  Interactive Google Maps
+                  Interactive OpenStreetMap
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-accent" strokeWidth={1.75} />

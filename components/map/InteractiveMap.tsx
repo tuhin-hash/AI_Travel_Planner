@@ -1,26 +1,34 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import type L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import {
   MapPin,
   Utensils,
   Compass,
   Navigation,
   ExternalLink,
-  AlertCircle,
   Sparkles,
   BedDouble,
   Route,
+  Search,
+  Loader2,
 } from "lucide-react";
 import { MapPlace, MapPlaceCategory } from "@/types/trip";
 import {
-  isGoogleMapsConfigured,
-  loadGoogleMapsScript,
-} from "@/lib/google-maps/loader";
+  OSM_ATTRIBUTION,
+  OSM_TILE_URL,
+  OSMCoordinate,
+  OSMPOISearchResult,
+  calculateOSRMRoute,
+  geocodeOSMPlace,
+  searchOSMPOIs,
+} from "@/lib/maps/osm";
 import {
   buildGoogleMapsDirectionsUrl,
-  buildGoogleMapsMultiStopRouteUrl,
   buildGoogleMapsSearchUrl,
+  buildOSMMarkerUrl,
 } from "@/lib/utils/format";
 import { useTheme } from "@/components/ui/ThemeProvider";
 
@@ -53,52 +61,6 @@ const CATEGORY_LABELS: Record<MapPlaceCategory, string> = {
   activity: "Activities",
 };
 
-const DARK_MAP_STYLES: Array<Record<string, unknown>> = [
-  { elementType: "geometry", stylers: [{ color: "#0B1220" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0B1220" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#94A3B8" }] },
-  {
-    featureType: "administrative.locality",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#F8FAFC" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#94A3B8" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry",
-    stylers: [{ color: "#123B3A" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#1E293B" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#334155" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry",
-    stylers: [{ color: "#334155" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#060B14" }],
-  },
-  {
-    featureType: "water",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#64748B" }],
-  },
-];
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -106,24 +68,6 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function formatDistanceAndDuration(
-  legs: google.maps.DirectionsLeg[]
-): { distanceText: string; durationText: string } | null {
-  if (!legs.length) return null;
-  let totalMeters = 0;
-  let totalSeconds = 0;
-  for (const leg of legs) {
-    totalMeters += leg.distance?.value ?? 0;
-    totalSeconds += leg.duration?.value ?? 0;
-  }
-  if (totalMeters === 0 && totalSeconds === 0) return null;
-  const km = (totalMeters / 1000).toFixed(1);
-  const mins = Math.max(1, Math.round(totalSeconds / 60));
-  const durationText =
-    mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
-  return { distanceText: `${km} km`, durationText };
 }
 
 export function InteractiveMap({
@@ -137,24 +81,12 @@ export function InteractiveMap({
   const isDark = resolvedTheme === "dark";
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<
-    Map<
-      string,
-      {
-        marker: google.maps.Marker;
-        category: MapPlaceCategory;
-        dayNumber: number;
-        location: google.maps.LatLng;
-      }
-    >
-  >(new Map());
-  const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
-  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(
-    null
-  );
-  const themeRef = useRef(resolvedTheme);
-  themeRef.current = resolvedTheme;
+  const leafletRef = useRef<typeof L | null>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
+  const markerByIdRef = useRef<Map<string, L.Marker>>(new Map());
+  const coordsByIdRef = useRef<Map<string, OSMCoordinate>>(new Map());
 
   const [categoryFilter, setCategoryFilter] = useState<
     "all" | MapPlaceCategory
@@ -162,15 +94,26 @@ export function InteractiveMap({
   const [dayScope, setDayScope] = useState<"selected" | "all">(
     selectedDay ? "selected" : "all"
   );
-  const [mapStatus, setMapStatus] = useState<
-    "checking" | "ready" | "fallback" | "error"
-  >("checking");
-  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [mapReady, setMapReady] = useState(false);
+  const [resolvingPlaces, setResolvingPlaces] = useState(false);
+  const [resolvedCount, setResolvedCount] = useState(0);
+  const [destinationCoord, setDestinationCoord] =
+    useState<OSMCoordinate | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<MapPlace | null>(null);
+
+  // OSRM route state
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
   const [routeSummary, setRouteSummary] = useState<{
-    distanceText: string;
+    distanceKm: string;
     durationText: string;
   } | null>(null);
+
+  // Debounced OSM POI search state
+  const [poiQuery, setPoiQuery] = useState("");
+  const [poiResults, setPoiResults] = useState<OSMPOISearchResult[]>([]);
+  const [poiLoading, setPoiLoading] = useState(false);
+  const [poiError, setPoiError] = useState<string | null>(null);
 
   const dayPlaces = useMemo(() => {
     if (dayScope === "all" || !selectedDay) return places;
@@ -184,277 +127,357 @@ export function InteractiveMap({
     return dayPlaces.filter((p) => p.category === categoryFilter);
   }, [dayPlaces, categoryFilter]);
 
-  const selectedDayRouteQueries = useMemo(() => {
-    if (!selectedDay) return [];
-    return places
-      .filter((p) => p.dayNumber === selectedDay)
-      .slice(0, 8)
-      .map((p) => p.mapsQuery);
-  }, [places, selectedDay]);
-
-  const buildInfoWindowHtml = (
-    name: string,
-    dayNumber: number,
-    timeSlot: string,
-    location?: string
+  const createCategoryIcon = (
+    leaflet: typeof L,
+    category: MapPlaceCategory,
+    dark: boolean
   ) => {
-    const dark = themeRef.current === "dark";
-    const bg = dark ? "#172033" : "#FFFFFF";
-    const fg = dark ? "#F8FAFC" : "#0F172A";
-    const muted = dark ? "#94A3B8" : "#64748B";
-    const dayLabel = dayNumber === 0 ? "Stay" : `Day ${dayNumber}`;
-    return `<div style="background:${bg};color:${fg};padding:6px 8px;max-width:220px;border-radius:8px;">
-      <strong style="font-size:13px;">${escapeHtml(name)}</strong>
-      <div style="font-size:11px;color:${muted};margin-top:2px;">${dayLabel} · ${escapeHtml(timeSlot)}</div>
-      ${location ? `<div style="font-size:11px;margin-top:4px;color:${fg};">${escapeHtml(location)}</div>` : ""}
-    </div>`;
+    const color = dark
+      ? DARK_CATEGORY_COLORS[category]
+      : LIGHT_CATEGORY_COLORS[category];
+    const border = dark ? "#0B1220" : "#FFFFFF";
+    const shortLabel =
+      category === "restaurant"
+        ? "R"
+        : category === "hotel"
+        ? "H"
+        : category === "attraction"
+        ? "A"
+        : "•";
+
+    return leaflet.divIcon({
+      className: "voyageai-osm-marker",
+      html: `<div style="width:24px;height:24px;border-radius:9999px;background:${color};border:2.5px solid ${border};color:${
+        dark ? "#0B1220" : "#FFFFFF"
+      };display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;box-shadow:0 2px 6px rgba(15,23,42,0.35);">${shortLabel}</div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+      popupAnchor: [0, -12],
+    });
   };
 
-  // Initialize Google Maps & Places resolution when API key is configured
+  // Initialize Leaflet map once on client
   useEffect(() => {
-    if (!isGoogleMapsConfigured()) {
-      setMapStatus("fallback");
-      return;
-    }
-
+    if (!mapContainerRef.current) return;
     let cancelled = false;
-    const markersMap = markersRef.current;
 
-    async function initMap() {
-      try {
-        const g = await loadGoogleMapsScript();
-        if (cancelled || !mapContainerRef.current) return;
+    async function initLeaflet() {
+      const leafletModule = await import("leaflet");
+      const leaflet = leafletModule.default ?? leafletModule;
+      if (cancelled || !mapContainerRef.current) return;
 
-        const darkNow = themeRef.current === "dark";
-        const map = new g.maps.Map(mapContainerRef.current, {
-          zoom: 12,
-          center: { lat: 20, lng: 0 },
-          styles: darkNow ? DARK_MAP_STYLES : [],
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: true,
-        });
+      leafletRef.current = leaflet;
 
-        mapInstanceRef.current = map;
-        infoWindowRef.current = new g.maps.InfoWindow();
-        directionsRendererRef.current = new g.maps.DirectionsRenderer({
-          map,
-          suppressMarkers: true,
-          polylineOptions: {
-            strokeColor: darkNow ? "#2DD4BF" : "#0F766E",
-            strokeWeight: 4,
-            strokeOpacity: 0.85,
-          },
-        });
-        setMapStatus("ready");
+      const map = leaflet.map(mapContainerRef.current, {
+        center: [20, 0],
+        zoom: 2,
+        zoomControl: true,
+      });
 
-        const placesService = new g.maps.places.PlacesService(map);
+      leaflet
+        .tileLayer(OSM_TILE_URL, {
+          attribution: OSM_ATTRIBUTION,
+          maxZoom: 19,
+        })
+        .addTo(map);
 
-        placesService.textSearch({ query: destination }, (results, status) => {
-          if (
-            cancelled ||
-            status !== g.maps.places.PlacesServiceStatus.OK ||
-            !results?.[0]?.geometry?.location
-          ) {
-            return;
-          }
-          map.setCenter(results[0].geometry.location);
-        });
+      markersLayerRef.current = leaflet.layerGroup().addTo(map);
+      routeLayerRef.current = leaflet.layerGroup().addTo(map);
+      mapInstanceRef.current = map;
+      setMapReady(true);
 
-        const bounds = new g.maps.LatLngBounds();
-        let resolvedCount = 0;
-
-        places.slice(0, 18).forEach((place) => {
-          placesService.textSearch(
-            { query: place.mapsQuery },
-            (results, status) => {
-              if (
-                cancelled ||
-                status !== g.maps.places.PlacesServiceStatus.OK ||
-                !results?.[0]?.geometry?.location
-              ) {
-                return;
-              }
-
-              const loc = results[0].geometry.location;
-              const palette =
-                themeRef.current === "dark"
-                  ? DARK_CATEGORY_COLORS
-                  : LIGHT_CATEGORY_COLORS;
-
-              const marker = new g.maps.Marker({
-                map,
-                position: loc,
-                title: place.name,
-                icon: {
-                  path: g.maps.SymbolPath.CIRCLE,
-                  scale: 8,
-                  fillColor: palette[place.category],
-                  fillOpacity: 0.95,
-                  strokeColor:
-                    themeRef.current === "dark" ? "#0B1220" : "#FFFFFF",
-                  strokeWeight: 2,
-                },
-              });
-
-              marker.addListener("click", () => {
-                setSelectedPlace(place);
-                onSelectPlace?.(place.id);
-                if (infoWindowRef.current) {
-                  infoWindowRef.current.setContent(
-                    buildInfoWindowHtml(
-                      place.name,
-                      place.dayNumber,
-                      place.timeSlot,
-                      place.location
-                    )
-                  );
-                  infoWindowRef.current.open({ anchor: marker, map });
-                }
-              });
-
-              markersMap.set(place.id, {
-                marker,
-                category: place.category,
-                dayNumber: place.dayNumber,
-                location: loc,
-              });
-              bounds.extend(loc);
-              resolvedCount += 1;
-              if (resolvedCount > 1) {
-                map.fitBounds(bounds);
-              }
-            }
-          );
-        });
-      } catch (err) {
-        if (!cancelled) {
-          setErrorMessage(
-            err instanceof Error
-              ? err.message
-              : "Could not initialize Google Maps."
-          );
-          setMapStatus("error");
-        }
-      }
+      // Ensure Leaflet recalculates tile grid when container becomes visible (e.g. mobile/tab switch)
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 150);
     }
 
-    const handleAuthFailure = () => {
-      if (!cancelled) {
-        setErrorMessage(
-          "Google Maps API key authentication failed. Falling back to direct Maps links."
-        );
-        setMapStatus("error");
-      }
-    };
-    window.addEventListener("voyageai:gm_auth_failure", handleAuthFailure);
+    initLeaflet();
 
-    initMap();
+    const containerEl = mapContainerRef.current;
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" && containerEl
+        ? new ResizeObserver(() => {
+            if (
+              mapInstanceRef.current &&
+              containerEl.clientWidth > 0 &&
+              containerEl.clientHeight > 0
+            ) {
+              mapInstanceRef.current.invalidateSize();
+            }
+          })
+        : null;
+
+    if (resizeObserver && containerEl) {
+      resizeObserver.observe(containerEl);
+    }
 
     return () => {
       cancelled = true;
-      window.removeEventListener("voyageai:gm_auth_failure", handleAuthFailure);
-      directionsRendererRef.current?.setMap(null);
-      markersMap.forEach(({ marker }) => marker.setMap(null));
-      markersMap.clear();
+      resizeObserver?.disconnect();
+      mapInstanceRef.current?.remove();
+      mapInstanceRef.current = null;
+      markersLayerRef.current = null;
+      routeLayerRef.current = null;
     };
-  }, [destination, places, onSelectPlace]);
+  }, []);
 
-  // Update Google Map style & marker colors dynamically on theme change without reloading
+  // Geocode destination and itinerary places via rate-limited, cached Nominatim
   useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map || typeof window === "undefined" || !window.google?.maps) return;
+    if (!mapReady || !mapInstanceRef.current) return;
+    const controller = new AbortController();
+    let cancelled = false;
 
-    map.setOptions({
-      styles: isDark ? DARK_MAP_STYLES : [],
-    });
+    async function resolveLocations() {
+      setResolvingPlaces(true);
+      const destCoord = await geocodeOSMPlace(destination, controller.signal);
+      if (cancelled) return;
 
-    const palette = isDark ? DARK_CATEGORY_COLORS : LIGHT_CATEGORY_COLORS;
-    const strokeColor = isDark ? "#0B1220" : "#FFFFFF";
+      if (destCoord && mapInstanceRef.current) {
+        setDestinationCoord(destCoord);
+        mapInstanceRef.current.setView([destCoord.lat, destCoord.lon], 12);
+      }
 
-    markersRef.current.forEach(({ marker, category }) => {
-      marker.setIcon({
-        path: window.google!.maps.SymbolPath.CIRCLE,
-        scale: 8,
-        fillColor: palette[category],
-        fillOpacity: 0.95,
-        strokeColor,
-        strokeWeight: 2,
-      });
-    });
-  }, [isDark]);
+      // Prioritize places for the active day/filter first (max 10 to be respectful of public Nominatim)
+      const priorityPlaces = places.slice(0, 10);
+      let count = 0;
 
-  // Sync markers & daily route when selectedDay or dayScope changes (only when Maps is ready)
-  const handleCalculateDayRoute = () => {
-    if (
-      mapStatus !== "ready" ||
-      !window.google?.maps ||
-      !mapInstanceRef.current ||
-      !selectedDay
-    ) {
-      return;
-    }
-
-    const dayStops = places
-      .filter((p) => p.dayNumber === selectedDay)
-      .map((p) => markersRef.current.get(p.id)?.location)
-      .filter((loc): loc is google.maps.LatLng => Boolean(loc));
-
-    if (dayStops.length < 2) {
-      setRouteSummary(null);
-      return;
-    }
-
-    const service = new window.google.maps.DirectionsService();
-    service.route(
-      {
-        origin: dayStops[0],
-        destination: dayStops[dayStops.length - 1],
-        waypoints: dayStops.slice(1, -1).map((loc) => ({
-          location: loc,
-          stopover: true,
-        })),
-        travelMode: window.google.maps.TravelMode.DRIVING,
-      },
-      (result, status) => {
-        if (
-          status === window.google!.maps.DirectionsStatus.OK &&
-          result?.routes?.[0]
-        ) {
-          directionsRendererRef.current?.setDirections(result);
-          const summary = formatDistanceAndDuration(
-            result.routes[0].legs ?? []
-          );
-          setRouteSummary(summary);
+      for (const place of priorityPlaces) {
+        if (cancelled) break;
+        const coord = await geocodeOSMPlace(place.mapsQuery, controller.signal);
+        if (cancelled) break;
+        if (coord) {
+          coordsByIdRef.current.set(place.id, coord);
+          count += 1;
+          setResolvedCount(count);
         }
       }
-    );
-  };
+
+      if (!cancelled) {
+        setResolvingPlaces(false);
+      }
+    }
+
+    resolveLocations();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [mapReady, destination, places]);
+
+  // Render markers whenever filteredPlaces, resolvedCount, or theme changes
+  useEffect(() => {
+    const leaflet = leafletRef.current;
+    const map = mapInstanceRef.current;
+    const layer = markersLayerRef.current;
+    if (!mapReady || !leaflet || !map || !layer) return;
+
+    layer.clearLayers();
+    markerByIdRef.current.clear();
+
+    const bounds: Array<[number, number]> = [];
+
+    for (const place of filteredPlaces) {
+      const coord = coordsByIdRef.current.get(place.id);
+      if (!coord) continue;
+
+      const dayLabel = place.dayNumber === 0 ? "Stay" : `Day ${place.dayNumber}`;
+      const popupHtml = `
+        <div style="min-width:170px;max-width:220px;line-height:1.4;">
+          <div style="font-size:11px;font-weight:700;opacity:0.75;">${dayLabel} · ${escapeHtml(
+        place.timeSlot
+      )}</div>
+          <div style="font-size:13px;font-weight:700;margin:2px 0;">${escapeHtml(
+            place.name
+          )}</div>
+          <div style="font-size:11px;opacity:0.85;">${escapeHtml(
+            place.location
+          )}</div>
+          <div style="margin-top:6px;">
+            <a href="${buildOSMMarkerUrl(
+              coord.lat,
+              coord.lon
+            )}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:600;color:${
+        isDark ? "#2DD4BF" : "#0F766E"
+      };text-decoration:underline;">View on OpenStreetMap</a>
+          </div>
+        </div>
+      `;
+
+      const marker = leaflet
+        .marker([coord.lat, coord.lon], {
+          icon: createCategoryIcon(leaflet, place.category, isDark),
+          title: place.name,
+        })
+        .bindPopup(popupHtml)
+        .addTo(layer);
+
+      marker.on("click", () => {
+        setSelectedPlace(place);
+        onSelectPlace?.(place.id);
+      });
+
+      markerByIdRef.current.set(place.id, marker);
+      bounds.push([coord.lat, coord.lon]);
+    }
+
+    if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 });
+    } else if (bounds.length === 1) {
+      map.setView(bounds[0], 13);
+    }
+  }, [mapReady, filteredPlaces, resolvedCount, isDark, onSelectPlace]);
+
+  // Clear route polyline when selectedDay changes
+  useEffect(() => {
+    routeLayerRef.current?.clearLayers();
+    setRouteSummary(null);
+    setRouteError(null);
+  }, [selectedDay]);
 
   // Focus marker when focusedPlaceId changes
   useEffect(() => {
-    if (!focusedPlaceId) return;
+    if (!focusedPlaceId || !mapReady || !mapInstanceRef.current) return;
     const match = places.find((p) => p.id === focusedPlaceId);
     if (match) {
       setSelectedPlace(match);
     }
 
-    const entry = markersRef.current.get(focusedPlaceId);
-    const map = mapInstanceRef.current;
-    if (entry && map) {
-      const pos = entry.marker.getPosition();
-      if (pos) {
-        map.panTo(pos);
-        map.setZoom(14);
-      }
-      if (infoWindowRef.current && match) {
-        infoWindowRef.current.setContent(
-          buildInfoWindowHtml(match.name, match.dayNumber, match.timeSlot)
-        );
-        infoWindowRef.current.open({ anchor: entry.marker, map });
-      }
+    const marker = markerByIdRef.current.get(focusedPlaceId);
+    const coord = coordsByIdRef.current.get(focusedPlaceId);
+    if (marker && coord) {
+      mapInstanceRef.current.setView([coord.lat, coord.lon], 15, {
+        animate: true,
+      });
+      marker.openPopup();
     }
-  }, [focusedPlaceId, places]);
+  }, [focusedPlaceId, mapReady, places]);
+
+  // Debounced Nominatim POI search (500ms)
+  useEffect(() => {
+    const trimmed = poiQuery.trim();
+    if (trimmed.length < 2) {
+      setPoiResults([]);
+      setPoiError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setPoiLoading(true);
+      setPoiError(null);
+      try {
+        const searchTerm = destination
+          ? `${trimmed}, ${destination}`
+          : trimmed;
+        const results = await searchOSMPOIs(
+          searchTerm,
+          destinationCoord
+            ? { lat: destinationCoord.lat, lon: destinationCoord.lon }
+            : undefined,
+          controller.signal
+        );
+        if (!controller.signal.aborted) {
+          setPoiResults(results);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setPoiError(
+            err instanceof Error ? err.message : "POI search unavailable."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setPoiLoading(false);
+        }
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [poiQuery, destination, destinationCoord]);
+
+  const handleCalculateOSRMRoute = async () => {
+    if (!selectedDay || !leafletRef.current || !mapInstanceRef.current) return;
+    setRouteError(null);
+    setRouteSummary(null);
+
+    const dayStops = places
+      .filter((p) => p.dayNumber === selectedDay)
+      .map((p) => coordsByIdRef.current.get(p.id))
+      .filter((c): c is OSMCoordinate => Boolean(c));
+
+    if (dayStops.length < 2) {
+      setRouteError(
+        "At least 2 resolved stops on this day are needed to calculate an OSRM route."
+      );
+      return;
+    }
+
+    setRouteLoading(true);
+    try {
+      const route = await calculateOSRMRoute(dayStops);
+      routeLayerRef.current?.clearLayers();
+      if (routeLayerRef.current && leafletRef.current) {
+        const line = leafletRef.current
+          .polyline(route.coordinates, {
+            color: isDark ? "#2DD4BF" : "#0F766E",
+            weight: 4,
+            opacity: 0.88,
+          })
+          .addTo(routeLayerRef.current);
+        mapInstanceRef.current.fitBounds(line.getBounds(), {
+          padding: [28, 28],
+        });
+      }
+      setRouteSummary({
+        distanceKm: route.distanceKm,
+        durationText: route.durationText,
+      });
+    } catch (err) {
+      setRouteError(
+        err instanceof Error
+          ? err.message
+          : "Public OSRM routing is temporarily unavailable."
+      );
+    } finally {
+      setRouteLoading(false);
+    }
+  };
+
+  const handleFocusPOISearchResult = (poi: OSMPOISearchResult) => {
+    const leaflet = leafletRef.current;
+    const map = mapInstanceRef.current;
+    const layer = markersLayerRef.current;
+    if (!leaflet || !map || !layer) return;
+
+    const popupHtml = `
+      <div style="min-width:170px;max-width:220px;">
+        <div style="font-size:11px;font-weight:700;opacity:0.75;">OSM POI Search</div>
+        <div style="font-size:13px;font-weight:700;margin:2px 0;">${escapeHtml(
+          poi.name
+        )}</div>
+        <div style="font-size:11px;opacity:0.85;">${escapeHtml(
+          poi.displayName
+        )}</div>
+      </div>
+    `;
+
+    const marker = leaflet
+      .marker([poi.lat, poi.lon], {
+        icon: createCategoryIcon(leaflet, "attraction", isDark),
+      })
+      .bindPopup(popupHtml)
+      .addTo(layer);
+
+    map.setView([poi.lat, poi.lon], 15, { animate: true });
+    marker.openPopup();
+    setPoiResults([]);
+    setPoiQuery("");
+  };
 
   return (
     <section className="card-surface p-5 space-y-4">
@@ -465,7 +488,7 @@ export function InteractiveMap({
               Interactive Map &amp; Places
             </h2>
             <p className="text-xs text-muted">
-              Explore stops in {destination}.
+              OpenStreetMap · Leaflet · OSRM ({destination})
             </p>
           </div>
 
@@ -516,6 +539,50 @@ export function InteractiveMap({
             </button>
           ))}
         </div>
+
+        {/* Debounced OSM POI Search */}
+        <div className="relative">
+          <Search
+            className="w-3.5 h-3.5 text-muted absolute left-3 top-2.5"
+            strokeWidth={1.75}
+          />
+          <input
+            type="text"
+            value={poiQuery}
+            onChange={(e) => setPoiQuery(e.target.value)}
+            placeholder={`Search POIs near ${destination}...`}
+            aria-label="Search OpenStreetMap points of interest"
+            className="w-full rounded-full bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none pl-8 pr-8 py-1.5 text-xs text-foreground placeholder:text-muted"
+          />
+          {poiLoading && (
+            <Loader2 className="w-3.5 h-3.5 text-brand animate-spin absolute right-3 top-2.5" />
+          )}
+
+          {poiResults.length > 0 && (
+            <div className="absolute z-30 mt-1 w-full rounded-xl bg-surface border border-border shadow-xl overflow-hidden max-h-48 overflow-y-auto">
+              {poiResults.map((poi) => (
+                <button
+                  key={poi.id}
+                  type="button"
+                  onClick={() => handleFocusPOISearchResult(poi)}
+                  className="w-full text-left px-3 py-2 text-xs hover:bg-ai-teal border-b border-border last:border-b-0 transition-colors"
+                >
+                  <p className="font-semibold text-foreground truncate">
+                    {poi.name}
+                  </p>
+                  <p className="text-[11px] text-muted truncate">
+                    {poi.displayName}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {poiError && (
+          <p className="text-[11px] text-rose-600 dark:text-rose-400">
+            {poiError}
+          </p>
+        )}
       </div>
 
       {/* Legend */}
@@ -536,79 +603,59 @@ export function InteractiveMap({
           <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
           Activities
         </span>
+        {resolvingPlaces && (
+          <span className="inline-flex items-center gap-1 text-brand ml-auto">
+            <Loader2 className="w-3 h-3 animate-spin" />
+            Locating stops...
+          </span>
+        )}
       </div>
 
-      {/* Map Canvas or Graceful Fallback */}
-      <div className="rounded-xl overflow-hidden border border-border bg-surface-subtle min-h-[260px] relative">
-        {mapStatus === "ready" || mapStatus === "checking" ? (
-          <div ref={mapContainerRef} className="w-full h-[280px]" />
-        ) : (
-          <div className="h-[260px] p-5 flex flex-col items-center justify-center text-center space-y-3 bg-gradient-to-br from-ai-teal to-surface-subtle">
-            <div className="w-11 h-11 rounded-2xl bg-surface border border-border shadow-sm flex items-center justify-center">
-              {mapStatus === "error" ? (
-                <AlertCircle
-                  className="w-5 h-5 text-rose-600 dark:text-rose-400"
-                  strokeWidth={1.75}
-                />
+      {/* Leaflet Map Container */}
+      <div className="rounded-xl overflow-hidden border border-border bg-surface-subtle h-[280px] relative">
+        <div ref={mapContainerRef} className="w-full h-full" />
+      </div>
+
+      {/* OSRM Route Controls */}
+      {selectedDay && (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handleCalculateOSRMRoute}
+              disabled={routeLoading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ai-teal text-brand border border-ai-teal-border hover:bg-brand hover:text-brand-fg transition-colors disabled:opacity-60"
+            >
+              {routeLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <MapPin className="w-5 h-5 text-brand" strokeWidth={1.75} />
+                <Route className="w-3.5 h-3.5" strokeWidth={1.75} />
               )}
-            </div>
-            <div className="max-w-xs space-y-1">
-              <h3 className="font-display text-sm font-bold text-foreground">
-                {mapStatus === "error"
-                  ? "Google Maps Could Not Load"
-                  : "Interactive Map Fallback Mode"}
-              </h3>
-              <p className="text-xs text-muted leading-relaxed">
-                {mapStatus === "error"
-                  ? errorMessage
-                  : "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to .env.local to render live interactive markers and routes here."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
+              {routeLoading
+                ? "Calculating OSRM Route..."
+                : `Show Day ${selectedDay} Route`}
+            </button>
+
+            {routeSummary ? (
+              <span className="text-xs font-semibold text-foreground">
+                {routeSummary.distanceKm} · ~{routeSummary.durationText}
+              </span>
+            ) : (
               <a
                 href={buildGoogleMapsSearchUrl(destination)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-brand"
               >
-                Open {destination}
-                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Open in OSM
+                <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
               </a>
-              {selectedDay && selectedDayRouteQueries.length >= 2 && (
-                <a
-                  href={buildGoogleMapsMultiStopRouteUrl(
-                    selectedDayRouteQueries
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surface-subtle text-foreground border border-border transition-colors"
-                >
-                  <Route className="w-3.5 h-3.5 text-accent" strokeWidth={1.75} />
-                  Day {selectedDay} Route
-                </a>
-              )}
-            </div>
+            )}
           </div>
-        )}
-      </div>
-
-      {/* Live Route Controls when Maps is Ready */}
-      {mapStatus === "ready" && selectedDay && (
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={handleCalculateDayRoute}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ai-teal text-brand border border-ai-teal-border hover:bg-brand hover:text-brand-fg transition-colors"
-          >
-            <Route className="w-3.5 h-3.5" strokeWidth={1.75} />
-            Show Day {selectedDay} Route
-          </button>
-          {routeSummary && (
-            <span className="text-xs font-medium text-muted">
-              {routeSummary.distanceText} · ~{routeSummary.durationText}
-            </span>
+          {routeError && (
+            <p className="text-[11px] text-amber-700 dark:text-amber-400">
+              {routeError}
+            </p>
           )}
         </div>
       )}
@@ -638,7 +685,7 @@ export function InteractiveMap({
               rel="noopener noreferrer"
               className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surface-subtle text-foreground border border-border"
             >
-              View Place
+              View on OSM
             </a>
             <a
               href={buildGoogleMapsDirectionsUrl(selectedPlace.mapsQuery)}
@@ -657,6 +704,7 @@ export function InteractiveMap({
       <div className="flex flex-col max-h-[260px] overflow-y-auto pr-1 space-y-2">
         {filteredPlaces.map((place) => {
           const isSelected = selectedPlace?.id === place.id;
+          const isLocated = coordsByIdRef.current.has(place.id);
           return (
             <div
               key={place.id}
@@ -697,6 +745,12 @@ export function InteractiveMap({
                         : `Day ${place.dayNumber}`}{" "}
                       · {place.timeSlot}
                     </span>
+                    {isLocated && (
+                      <MapPin
+                        className="w-3 h-3 text-brand shrink-0"
+                        strokeWidth={1.75}
+                      />
+                    )}
                   </div>
                   <p className="text-xs font-bold text-foreground truncate mt-0.5">
                     {place.name}
