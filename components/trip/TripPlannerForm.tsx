@@ -67,6 +67,9 @@ export function TripPlannerForm() {
   ]);
   const [accommodationPreference, setAccommodationPreference] =
     useState<AccommodationPreference>("Mid-range");
+  const [foodPreference, setFoodPreference] = useState("No preference");
+  const [transportationPreference, setTransportationPreference] =
+    useState("No preference");
   const [additionalPreferences, setAdditionalPreferences] = useState("");
 
   const [isGenerating, setIsGenerating] = useState(false);
@@ -134,6 +137,12 @@ export function TripPlannerForm() {
       endDate: endDate || undefined,
       travelStyles,
       accommodationPreference,
+      foodPreference:
+        foodPreference !== "No preference" ? foodPreference : undefined,
+      transportationPreference:
+        transportationPreference !== "No preference"
+          ? transportationPreference
+          : undefined,
       additionalPreferences: additionalPreferences.trim() || undefined,
     };
 
@@ -453,6 +462,52 @@ export function TripPlannerForm() {
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label
+              htmlFor="foodPreference"
+              className="block text-xs font-semibold text-muted mb-1.5"
+            >
+              Food Preference
+            </label>
+            <select
+              id="foodPreference"
+              value={foodPreference}
+              onChange={(e) => setFoodPreference(e.target.value)}
+              className="w-full rounded-xl bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none px-3.5 py-2.5 text-sm text-foreground"
+            >
+              <option value="No preference">No preference</option>
+              <option value="Local street food">Local street food</option>
+              <option value="Vegetarian">Vegetarian</option>
+              <option value="Vegan">Vegan</option>
+              <option value="Halal">Halal</option>
+              <option value="Seafood">Seafood</option>
+              <option value="Fine dining">Fine dining</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="transportationPreference"
+              className="block text-xs font-semibold text-muted mb-1.5"
+            >
+              Transportation Preference
+            </label>
+            <select
+              id="transportationPreference"
+              value={transportationPreference}
+              onChange={(e) => setTransportationPreference(e.target.value)}
+              className="w-full rounded-xl bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none px-3.5 py-2.5 text-sm text-foreground"
+            >
+              <option value="No preference">No preference</option>
+              <option value="Public transit">Public transit &amp; Metro</option>
+              <option value="Walking">Walking-focused</option>
+              <option value="Rental car / Scooter">Rental car / Scooter</option>
+              <option value="Taxis / Rideshare">Taxis / Rideshare</option>
+            </select>
           </div>
         </div>
 

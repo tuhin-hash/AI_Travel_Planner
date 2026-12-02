@@ -1,31 +1,23 @@
 # VoyageAI — AI-Powered Travel Planner
 
-VoyageAI is a production-ready, full-stack AI travel planning platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **OpenAI**, **Google Maps & Places**, and **Supabase**.
+VoyageAI is a full-stack AI travel planning platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **OpenAI**, **Google Maps & Places**, and **Supabase**.
 
-Users can enter any destination, total budget, currency, trip duration, traveler count, and travel preferences to generate a structured, geographically coherent day-by-day itinerary with estimated cost breakdowns, interactive map markers, and cloud-persisted saved trips.
+It features the **Coastal & Daylight** design system with persistent **Light**, **Dark**, and **System** themes, a 3-column desktop planning workspace, mobile map tabs, and automatic Demo Mode fallback when API credentials are not configured.
 
 ---
 
 ## Features
 
-- **Landing & Explore Pages**: Dark charcoal & warm orange travel SaaS UI with destination inspiration cards (Goa, Bali, Paris, Tokyo, Manali, Dubai, Santorini, Kyoto) and tag-based filtering.
-- **AI Trip Generator**: 10-input planning form with destination autocomplete, budget & currency (`INR`, `USD`, `EUR`, `GBP`), duration (1–30 days), travelers (1–20), dates, multi-select travel styles, and accommodation tier.
-- **OpenAI Integration (Server-Side)**: Generates structured JSON itineraries validated with Zod, clustering nearby neighborhoods per day, respecting budgets, and clearly distinguishing estimates from live booking prices.
-- **Budget Breakdown**: Visual category breakdown across Accommodation, Food, Transportation, Activities, Shopping, and Miscellaneous with progress bars and remaining buffer calculation.
-- **Day-by-Day Timeline & Single-Day Regeneration**: Interactive day tabs with Morning, Afternoon, and Evening activity cards, Breakfast/Lunch/Dinner restaurant suggestions, and one-click single-day regeneration.
-- **Interactive Google Maps & Places**: Category-colored markers (attractions, restaurants, activities), clickable place details, itinerary-to-map focus synchronization, and direct Google Maps Directions links.
-- **Saved Trips & My Trips Dashboard**: Supabase PostgreSQL persistence with Row Level Security (RLS), search, destination filter, sort, inline trip title editing, and delete confirmation modal.
-- **Full Demo Mode**: Works end-to-end without API keys—generates realistic sample itineraries locally, renders a fallback map panel with Google Maps search/directions links, and saves trips to `localStorage` for demo testing.
-
----
-
-## Screenshots
-
-> Add your deployment or local screenshots here:
-> - Landing Page (`/`)
-> - AI Trip Planner (`/plan`)
-> - Trip Results, Budget Breakdown & Interactive Map (`/trip`)
-> - My Trips Dashboard (`/my-trips`)
+- **Landing & Explore Pages**: Curated destination inspiration cards (Goa, Bali, Paris, Tokyo, Manali, Dubai, Santorini, Kyoto) with best-time badges, starting budget estimates, and tag filtering.
+- **AI Trip Generator**: Destination autocomplete, starting location, budget & currency (`INR`, `USD`, `EUR`, `GBP`), duration (1–30 days), travelers (1–20), dates, travel styles, accommodation tier, food preference, transportation preference, and custom AI instructions.
+- **Live AI, Demo & Error Modes**:
+  - **Live Mode**: When `OPENAI_API_KEY` is configured, generates structured JSON itineraries validated with Zod using the configured `OPENAI_MODEL` (default `gpt-4o-mini`).
+  - **Demo Mode**: When `OPENAI_API_KEY` is absent, generates realistic sample itineraries clearly badged as `Demo Mode Sample Itinerary`.
+  - **Error Mode**: Invalid keys, quota limits, or API timeouts surface clear error messages without pretending sample data came from live AI.
+- **3-Column Travel Workspace & Budget Breakdown**: Left summary/controls panel, center budget breakdown & day-by-day timeline (with single-day regeneration), and right sticky interactive map.
+- **Google Maps, Places & Daily Routes**: Category-colored markers for Attractions, Restaurants, Hotels, and Activities, day synchronization (`Day X` vs `All`), InfoWindows, live `DirectionsService` daily routes with distance/duration, and dark/light map styling.
+- **Saved Trips & Supabase Auth**: Email/password signup and login, session persistence, protected `/my-trips` dashboard, search/filter/sort, inline title editing, delete confirmation modal, and PostgreSQL Row Level Security (RLS).
+- **Light, Dark & System Themes**: Persistent theme preference in `localStorage` with zero-flash initial hydration and dynamic Google Maps restyling.
 
 ---
 
@@ -33,19 +25,19 @@ Users can enter any destination, total budget, currency, trip duration, traveler
 
 - **Framework**: Next.js 15 (App Router)
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS
+- **Styling**: Tailwind CSS (`Plus Jakarta Sans` + `Inter` via `next/font/google`)
 - **Validation**: Zod
-- **AI**: OpenAI API (`gpt-4o-mini` with JSON mode)
-- **Maps & Places**: Google Maps JavaScript API & Places API
+- **AI**: OpenAI API (`OPENAI_MODEL`, default `gpt-4o-mini`)
+- **Maps**: Google Maps JavaScript API, Places API, Directions API
 - **Auth & Database**: Supabase (`@supabase/ssr`, `@supabase/supabase-js`) with PostgreSQL + RLS
 - **Icons**: Lucide React
 - **Deployment**: Vercel-ready
 
 ---
 
-## Installation
+## Installation & Local Development
 
-1. Clone or open the project directory:
+1. Open the project directory:
    ```bash
    cd "D:\IG Projects\AI travel planner"
    ```
@@ -61,7 +53,7 @@ Users can enter any destination, total budget, currency, trip duration, traveler
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+   Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
@@ -79,53 +71,41 @@ npm run typecheck  # Run TypeScript type checker (tsc --noEmit)
 
 ## Environment Variable Setup
 
-Create `.env.local` in the project root (never commit `.env.local` or `.env`):
+Create `.env.local` in the project root (never commit `.env` or `.env.local`):
 
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
 ### 1. OpenAI API Setup
 - Create an API key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-- Set `OPENAI_API_KEY` in `.env.local`.
-- **Security**: `OPENAI_API_KEY` is only read inside server-side API routes (`app/api/generate-trip/route.ts` and `app/api/regenerate-day/route.ts`) and is never exposed to the browser.
+- Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` (defaults to `gpt-4o-mini`) in `.env.local`.
+- `OPENAI_API_KEY` is used strictly server-side inside `app/api/generate-trip/route.ts` and `app/api/regenerate-day/route.ts`.
 
-### 2. Google Maps API Setup
-- In Google Cloud Console, enable **Maps JavaScript API** and **Places API**.
-- Create an API key restricted to your domain (e.g., `localhost:3000/*` and your Vercel domain).
+### 2. Google Cloud / Maps API Setup
+- In Google Cloud Console, enable:
+  - **Maps JavaScript API**
+  - **Places API**
+  - **Directions API** (for multi-stop daily route distance & duration)
+- Ensure billing is enabled on the Google Cloud project.
+- Restrict your API key to your HTTP referrers (`http://localhost:3000/*` and your production Vercel domain).
 - Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env.local`.
 
 ### 3. Supabase & Database Setup
 - Create a project at [https://supabase.com](https://supabase.com).
-- Copy your **Project URL** and **anon public key** into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-- Open the Supabase **SQL Editor** and run the contents of [`supabase/schema.sql`](supabase/schema.sql).
-  - This creates the `public.trips` table, `updated_at` trigger, indexes, and strict **Row Level Security (RLS)** policies so users can only access their own saved trips.
-
----
-
-## Demo Mode
-
-VoyageAI works immediately even if you haven't added any API keys:
-- **Missing `OPENAI_API_KEY`**: Automatically generates structured sample itineraries in Demo Mode and displays a clear **Demo Mode Sample Itinerary** badge.
-- **Missing `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`**: Displays a graceful fallback map panel with setup instructions plus direct Google Maps search and directions links for every activity and restaurant.
-- **Missing Supabase credentials**: Displays a clear Demo Mode notice and persists saved trips in browser `localStorage` for local testing (not treated as production persistence).
+- Copy your **Project URL** (`NEXT_PUBLIC_SUPABASE_URL`) and **anon public key** (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) into `.env.local`.
+- Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.
+- Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase **SQL Editor** to create the `public.trips` table, indexes, `updated_at` trigger, and Row Level Security (RLS) policies.
 
 ---
 
 ## Deployment on Vercel
 
-1. Push your repository to GitHub (`.gitignore` excludes `.env*` and `node_modules`).
-2. Import the repository in [Vercel](https://vercel.com/new).
-3. Add `OPENAI_API_KEY`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in **Project Settings → Environment Variables**.
+1. Push your repository to GitHub (`.gitignore` excludes `.env*`, `node_modules`, and `.next`).
+2. Import `https://github.com/tuhin-hash/AI_Travel_Planner.git` in [Vercel](https://vercel.com/new).
+3. Add `OPENAI_API_KEY`, `OPENAI_MODEL`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in **Project Settings → Environment Variables**.
 4. Deploy.
-
----
-
-## Troubleshooting
-
-- **Maps showing fallback mode**: Verify `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is set in `.env.local`, both **Maps JavaScript API** and **Places API** are enabled, and billing is active on the Google Cloud project.
-- **Cannot save trips in Supabase**: Ensure you ran `supabase/schema.sql` and are signed in at `/login`.
-- **OpenAI errors**: Check that `OPENAI_API_KEY` is valid and has available quota.
