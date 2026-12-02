@@ -173,7 +173,8 @@ export async function saveTrip(
 
 export async function updateTripTitle(
   id: string,
-  title: string
+  title: string,
+  currentItinerary?: TripItinerary
 ): Promise<SavedTrip | null> {
   const cleanTitle = title.trim();
   if (!cleanTitle) throw new Error("Trip title cannot be empty.");
@@ -181,9 +182,18 @@ export async function updateTripTitle(
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
+      const updatePayload: { title: string; itinerary?: TripItinerary } = {
+        title: cleanTitle,
+      };
+      if (currentItinerary) {
+        updatePayload.itinerary = {
+          ...currentItinerary,
+          tripTitle: cleanTitle,
+        };
+      }
       const { data, error } = await supabase
         .from("trips")
-        .update({ title: cleanTitle })
+        .update(updatePayload)
         .eq("id", id)
         .select("*")
         .single();

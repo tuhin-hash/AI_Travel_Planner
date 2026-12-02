@@ -96,7 +96,7 @@ export default function SavedTripDetailPage() {
 
   const handleEditTitle = async (newTitle: string) => {
     try {
-      const updated = await updateTripTitle(trip.id, newTitle);
+      const updated = await updateTripTitle(trip.id, newTitle, trip.itinerary);
       if (updated) setTrip(updated);
       showToast({
         title: "Trip title updated",
@@ -128,7 +128,7 @@ export default function SavedTripDetailPage() {
 
   return (
     <TripResultsView
-      itinerary={trip.itinerary}
+      itinerary={{ ...trip.itinerary, tripTitle: trip.title }}
       input={reconstructedInput}
       savedTripId={trip.id}
       isSaved={true}
