@@ -143,6 +143,8 @@ export interface SavedTrip {
     startingLocation?: string;
     travelStyles: TravelStyle[];
     accommodationPreference: AccommodationPreference;
+    foodPreference?: string;
+    transportationPreference?: string;
     additionalPreferences?: string;
   };
   itinerary: TripItinerary;

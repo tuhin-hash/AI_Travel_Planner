@@ -89,6 +89,8 @@ export default function SavedTripDetailPage() {
     travelStyles: trip.preferences?.travelStyles ?? [],
     accommodationPreference:
       trip.preferences?.accommodationPreference ?? "No preference",
+    foodPreference: trip.preferences?.foodPreference,
+    transportationPreference: trip.preferences?.transportationPreference,
     additionalPreferences: trip.preferences?.additionalPreferences,
   };
 

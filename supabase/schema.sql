@@ -45,18 +45,21 @@ CREATE TRIGGER set_trips_updated_at
 ALTER TABLE public.trips ENABLE ROW LEVEL SECURITY;
 
 -- Policy: Users can only view their own trips
+DROP POLICY IF EXISTS "Users can view own trips" ON public.trips;
 CREATE POLICY "Users can view own trips"
   ON public.trips
   FOR SELECT
   USING (auth.uid() = user_id);
 
 -- Policy: Users can only insert trips for themselves
+DROP POLICY IF EXISTS "Users can insert own trips" ON public.trips;
 CREATE POLICY "Users can insert own trips"
   ON public.trips
   FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
 -- Policy: Users can only update their own trips
+DROP POLICY IF EXISTS "Users can update own trips" ON public.trips;
 CREATE POLICY "Users can update own trips"
   ON public.trips
   FOR UPDATE
@@ -64,6 +67,7 @@ CREATE POLICY "Users can update own trips"
   WITH CHECK (auth.uid() = user_id);
 
 -- Policy: Users can only delete their own trips
+DROP POLICY IF EXISTS "Users can delete own trips" ON public.trips;
 CREATE POLICY "Users can delete own trips"
   ON public.trips
   FOR DELETE
