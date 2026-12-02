@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Compass, Menu, X, LogOut, User as UserIcon, Sparkles } from "lucide-react";
 import { useAuth } from "@/components/ui/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { ThemeToggle } from "@/components/navbar/ThemeToggle";
+import { ServiceStatusBadge } from "@/components/navbar/ServiceStatusBadge";
 
 const NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -21,22 +22,6 @@ export function Navbar() {
   const { user, signOut } = useAuth();
   const { showToast } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [aiMode, setAiMode] = useState<"live" | "demo" | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    fetch("/api/health")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (mounted && data?.mode) {
-          setAiMode(data.mode);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -92,9 +77,10 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Desktop Theme Switcher + Auth & CTA */}
+        {/* Desktop Theme Switcher + Service Status + Auth & CTA */}
         <div className="hidden md:flex items-center gap-2.5">
           <ThemeToggle />
+          <ServiceStatusBadge />
 
           {user ? (
             <>
@@ -120,17 +106,6 @@ export function Navbar() {
             </>
           ) : (
             <>
-              {aiMode === "live" ? (
-                <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ai-teal border border-ai-teal-border text-brand">
-                  <Sparkles className="w-3 h-3" strokeWidth={1.75} />
-                  Live AI
-                </span>
-              ) : aiMode === "demo" ? (
-                <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ai-orange border border-ai-orange-border text-accent">
-                  <Sparkles className="w-3 h-3" strokeWidth={1.75} />
-                  Demo
-                </span>
-              ) : null}
               <Link
                 href="/login"
                 className="px-3.5 py-2 rounded-full text-sm font-medium text-muted hover:text-foreground hover:bg-surface-subtle transition-colors"
@@ -193,6 +168,11 @@ export function Navbar() {
           <div className="pt-3 mt-2 border-t border-border flex items-center justify-between px-1">
             <span className="text-xs font-medium text-muted">Appearance</span>
             <ThemeToggle showLabels />
+          </div>
+
+          <div className="flex items-center justify-between px-1 py-1">
+            <span className="text-xs font-medium text-muted">Services</span>
+            <ServiceStatusBadge />
           </div>
 
           <div className="pt-2 flex flex-col gap-2">

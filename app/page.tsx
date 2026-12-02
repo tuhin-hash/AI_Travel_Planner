@@ -150,7 +150,7 @@ export default function HomePage() {
                   <div>
                     <p className="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-accent font-bold">
                       <Sparkles className="w-3 h-3" strokeWidth={1.75} />
-                      AI Sample Plan
+                      Featured Route Preview
                     </p>
                     <p className="font-display text-sm font-bold text-foreground mt-0.5">
                       6-Day Tokyo Cultural &amp; Food Route
