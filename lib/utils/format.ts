@@ -24,6 +24,22 @@ export function buildGoogleMapsDirectionsUrl(destinationQuery: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destinationQuery)}`;
 }
 
+export function buildGoogleMapsMultiStopRouteUrl(queries: string[]): string {
+  const clean = queries.map((q) => q.trim()).filter(Boolean);
+  if (clean.length === 0) return "https://www.google.com/maps";
+  if (clean.length === 1) return buildGoogleMapsDirectionsUrl(clean[0]);
+  const origin = encodeURIComponent(clean[0]);
+  const destination = encodeURIComponent(clean[clean.length - 1]);
+  const waypoints =
+    clean.length > 2
+      ? `&waypoints=${clean
+          .slice(1, -1)
+          .map((w) => encodeURIComponent(w))
+          .join("|")}`
+      : "";
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${waypoints}`;
+}
+
 export function extractPlacesFromItinerary(itinerary: TripItinerary): MapPlace[] {
   const places: MapPlace[] = [];
 
@@ -77,6 +93,20 @@ export function extractPlacesFromItinerary(itinerary: TripItinerary): MapPlace[]
         estimatedCost: meal.estimatedCost,
       });
     }
+  }
+
+  for (const stay of itinerary.accommodationSuggestions ?? []) {
+    places.push({
+      id: `hotel-${stay.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      name: stay.name,
+      category: "hotel",
+      dayNumber: 0,
+      timeSlot: `${stay.tier} Stay`,
+      description: stay.description,
+      location: stay.area,
+      mapsQuery: stay.mapsQuery || `${stay.name}, ${itinerary.destination}`,
+      estimatedCost: stay.estimatedPerNight,
+    });
   }
 
   return places;

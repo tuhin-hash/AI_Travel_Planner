@@ -9,6 +9,8 @@ import {
   ExternalLink,
   AlertCircle,
   Sparkles,
+  BedDouble,
+  Route,
 } from "lucide-react";
 import { MapPlace, MapPlaceCategory } from "@/types/trip";
 import {
@@ -17,6 +19,7 @@ import {
 } from "@/lib/google-maps/loader";
 import {
   buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsMultiStopRouteUrl,
   buildGoogleMapsSearchUrl,
 } from "@/lib/utils/format";
 import { useTheme } from "@/components/ui/ThemeProvider";
@@ -24,6 +27,7 @@ import { useTheme } from "@/components/ui/ThemeProvider";
 interface InteractiveMapProps {
   destination: string;
   places: MapPlace[];
+  selectedDay?: number;
   focusedPlaceId?: string | null;
   onSelectPlace?: (placeId: string) => void;
 }
@@ -31,18 +35,21 @@ interface InteractiveMapProps {
 const LIGHT_CATEGORY_COLORS: Record<MapPlaceCategory, string> = {
   attraction: "#0F766E",
   restaurant: "#F97316",
+  hotel: "#7C3AED",
   activity: "#0284C7",
 };
 
 const DARK_CATEGORY_COLORS: Record<MapPlaceCategory, string> = {
   attraction: "#2DD4BF",
   restaurant: "#FB923C",
+  hotel: "#A78BFA",
   activity: "#38BDF8",
 };
 
 const CATEGORY_LABELS: Record<MapPlaceCategory, string> = {
   attraction: "Attractions",
   restaurant: "Restaurants",
+  hotel: "Hotels",
   activity: "Activities",
 };
 
@@ -101,9 +108,28 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+function formatDistanceAndDuration(
+  legs: google.maps.DirectionsLeg[]
+): { distanceText: string; durationText: string } | null {
+  if (!legs.length) return null;
+  let totalMeters = 0;
+  let totalSeconds = 0;
+  for (const leg of legs) {
+    totalMeters += leg.distance?.value ?? 0;
+    totalSeconds += leg.duration?.value ?? 0;
+  }
+  if (totalMeters === 0 && totalSeconds === 0) return null;
+  const km = (totalMeters / 1000).toFixed(1);
+  const mins = Math.max(1, Math.round(totalSeconds / 60));
+  const durationText =
+    mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
+  return { distanceText: `${km} km`, durationText };
+}
+
 export function InteractiveMap({
   destination,
   places,
+  selectedDay,
   focusedPlaceId,
   onSelectPlace,
 }: InteractiveMapProps) {
@@ -113,25 +139,58 @@ export function InteractiveMap({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<
-    Map<string, { marker: google.maps.Marker; category: MapPlaceCategory }>
+    Map<
+      string,
+      {
+        marker: google.maps.Marker;
+        category: MapPlaceCategory;
+        dayNumber: number;
+        location: google.maps.LatLng;
+      }
+    >
   >(new Map());
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+  const directionsRendererRef = useRef<google.maps.DirectionsRenderer | null>(
+    null
+  );
   const themeRef = useRef(resolvedTheme);
   themeRef.current = resolvedTheme;
 
   const [categoryFilter, setCategoryFilter] = useState<
     "all" | MapPlaceCategory
   >("all");
+  const [dayScope, setDayScope] = useState<"selected" | "all">(
+    selectedDay ? "selected" : "all"
+  );
   const [mapStatus, setMapStatus] = useState<
     "checking" | "ready" | "fallback" | "error"
   >("checking");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [selectedPlace, setSelectedPlace] = useState<MapPlace | null>(null);
+  const [routeSummary, setRouteSummary] = useState<{
+    distanceText: string;
+    durationText: string;
+  } | null>(null);
+
+  const dayPlaces = useMemo(() => {
+    if (dayScope === "all" || !selectedDay) return places;
+    return places.filter(
+      (p) => p.dayNumber === selectedDay || p.dayNumber === 0
+    );
+  }, [places, dayScope, selectedDay]);
 
   const filteredPlaces = useMemo(() => {
-    if (categoryFilter === "all") return places;
-    return places.filter((p) => p.category === categoryFilter);
-  }, [places, categoryFilter]);
+    if (categoryFilter === "all") return dayPlaces;
+    return dayPlaces.filter((p) => p.category === categoryFilter);
+  }, [dayPlaces, categoryFilter]);
+
+  const selectedDayRouteQueries = useMemo(() => {
+    if (!selectedDay) return [];
+    return places
+      .filter((p) => p.dayNumber === selectedDay)
+      .slice(0, 8)
+      .map((p) => p.mapsQuery);
+  }, [places, selectedDay]);
 
   const buildInfoWindowHtml = (
     name: string,
@@ -143,9 +202,10 @@ export function InteractiveMap({
     const bg = dark ? "#172033" : "#FFFFFF";
     const fg = dark ? "#F8FAFC" : "#0F172A";
     const muted = dark ? "#94A3B8" : "#64748B";
+    const dayLabel = dayNumber === 0 ? "Stay" : `Day ${dayNumber}`;
     return `<div style="background:${bg};color:${fg};padding:6px 8px;max-width:220px;border-radius:8px;">
       <strong style="font-size:13px;">${escapeHtml(name)}</strong>
-      <div style="font-size:11px;color:${muted};margin-top:2px;">Day ${dayNumber} · ${escapeHtml(timeSlot)}</div>
+      <div style="font-size:11px;color:${muted};margin-top:2px;">${dayLabel} · ${escapeHtml(timeSlot)}</div>
       ${location ? `<div style="font-size:11px;margin-top:4px;color:${fg};">${escapeHtml(location)}</div>` : ""}
     </div>`;
   };
@@ -177,6 +237,15 @@ export function InteractiveMap({
 
         mapInstanceRef.current = map;
         infoWindowRef.current = new g.maps.InfoWindow();
+        directionsRendererRef.current = new g.maps.DirectionsRenderer({
+          map,
+          suppressMarkers: true,
+          polylineOptions: {
+            strokeColor: darkNow ? "#2DD4BF" : "#0F766E",
+            strokeWeight: 4,
+            strokeOpacity: 0.85,
+          },
+        });
         setMapStatus("ready");
 
         const placesService = new g.maps.places.PlacesService(map);
@@ -195,7 +264,7 @@ export function InteractiveMap({
         const bounds = new g.maps.LatLngBounds();
         let resolvedCount = 0;
 
-        places.slice(0, 15).forEach((place) => {
+        places.slice(0, 18).forEach((place) => {
           placesService.textSearch(
             { query: place.mapsQuery },
             (results, status) => {
@@ -244,7 +313,12 @@ export function InteractiveMap({
                 }
               });
 
-              markersMap.set(place.id, { marker, category: place.category });
+              markersMap.set(place.id, {
+                marker,
+                category: place.category,
+                dayNumber: place.dayNumber,
+                location: loc,
+              });
               bounds.extend(loc);
               resolvedCount += 1;
               if (resolvedCount > 1) {
@@ -280,6 +354,7 @@ export function InteractiveMap({
     return () => {
       cancelled = true;
       window.removeEventListener("voyageai:gm_auth_failure", handleAuthFailure);
+      directionsRendererRef.current?.setMap(null);
       markersMap.forEach(({ marker }) => marker.setMap(null));
       markersMap.clear();
     };
@@ -309,6 +384,53 @@ export function InteractiveMap({
     });
   }, [isDark]);
 
+  // Sync markers & daily route when selectedDay or dayScope changes (only when Maps is ready)
+  const handleCalculateDayRoute = () => {
+    if (
+      mapStatus !== "ready" ||
+      !window.google?.maps ||
+      !mapInstanceRef.current ||
+      !selectedDay
+    ) {
+      return;
+    }
+
+    const dayStops = places
+      .filter((p) => p.dayNumber === selectedDay)
+      .map((p) => markersRef.current.get(p.id)?.location)
+      .filter((loc): loc is google.maps.LatLng => Boolean(loc));
+
+    if (dayStops.length < 2) {
+      setRouteSummary(null);
+      return;
+    }
+
+    const service = new window.google.maps.DirectionsService();
+    service.route(
+      {
+        origin: dayStops[0],
+        destination: dayStops[dayStops.length - 1],
+        waypoints: dayStops.slice(1, -1).map((loc) => ({
+          location: loc,
+          stopover: true,
+        })),
+        travelMode: window.google.maps.TravelMode.DRIVING,
+      },
+      (result, status) => {
+        if (
+          status === window.google!.maps.DirectionsStatus.OK &&
+          result?.routes?.[0]
+        ) {
+          directionsRendererRef.current?.setDirections(result);
+          const summary = formatDistanceAndDuration(
+            result.routes[0].legs ?? []
+          );
+          setRouteSummary(summary);
+        }
+      }
+    );
+  };
+
   // Focus marker when focusedPlaceId changes
   useEffect(() => {
     if (!focusedPlaceId) return;
@@ -337,38 +459,67 @@ export function InteractiveMap({
   return (
     <section className="card-surface p-5 space-y-4">
       <div className="space-y-2.5">
-        <div>
-          <h2 className="font-display text-base font-bold text-foreground">
-            Interactive Map &amp; Places
-          </h2>
-          <p className="text-xs text-muted">
-            Explore stops in {destination}.
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="font-display text-base font-bold text-foreground">
+              Interactive Map &amp; Places
+            </h2>
+            <p className="text-xs text-muted">
+              Explore stops in {destination}.
+            </p>
+          </div>
+
+          {selectedDay && (
+            <div className="inline-flex items-center p-0.5 rounded-full bg-surface-subtle border border-border text-[11px] font-semibold shrink-0">
+              <button
+                type="button"
+                onClick={() => setDayScope("selected")}
+                className={`px-2.5 py-1 rounded-full transition-colors ${
+                  dayScope === "selected"
+                    ? "bg-brand text-brand-fg"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                Day {selectedDay}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDayScope("all")}
+                className={`px-2.5 py-1 rounded-full transition-colors ${
+                  dayScope === "all"
+                    ? "bg-brand text-brand-fg"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                All
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Category Filter Pills */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          {(["all", "attraction", "restaurant", "activity"] as const).map(
-            (cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
-                  categoryFilter === cat
-                    ? "bg-brand text-brand-fg border-brand"
-                    : "bg-surface-subtle text-muted border-border hover:text-foreground"
-                }`}
-              >
-                {cat === "all" ? "All" : CATEGORY_LABELS[cat]}
-              </button>
-            )
-          )}
+          {(
+            ["all", "attraction", "restaurant", "hotel", "activity"] as const
+          ).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                categoryFilter === cat
+                  ? "bg-brand text-brand-fg border-brand"
+                  : "bg-surface-subtle text-muted border-border hover:text-foreground"
+              }`}
+            >
+              {cat === "all" ? "All" : CATEGORY_LABELS[cat]}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3.5 text-[11px] font-medium text-muted">
+      <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-brand" />
           Attractions
@@ -376,6 +527,10 @@ export function InteractiveMap({
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-accent" />
           Restaurants
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-violet-500" />
+          Hotels
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
@@ -408,28 +563,66 @@ export function InteractiveMap({
               <p className="text-xs text-muted leading-relaxed">
                 {mapStatus === "error"
                   ? errorMessage
-                  : "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to .env.local to render live interactive markers here."}
+                  : "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to .env.local to render live interactive markers and routes here."}
               </p>
             </div>
-            <a
-              href={buildGoogleMapsSearchUrl(destination)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
-            >
-              Open {destination} in Maps
-              <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </a>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <a
+                href={buildGoogleMapsSearchUrl(destination)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
+              >
+                Open {destination}
+                <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </a>
+              {selectedDay && selectedDayRouteQueries.length >= 2 && (
+                <a
+                  href={buildGoogleMapsMultiStopRouteUrl(
+                    selectedDayRouteQueries
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-surface hover:bg-surface-subtle text-foreground border border-border transition-colors"
+                >
+                  <Route className="w-3.5 h-3.5 text-accent" strokeWidth={1.75} />
+                  Day {selectedDay} Route
+                </a>
+              )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* Live Route Controls when Maps is Ready */}
+      {mapStatus === "ready" && selectedDay && (
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={handleCalculateDayRoute}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-ai-teal text-brand border border-ai-teal-border hover:bg-brand hover:text-brand-fg transition-colors"
+          >
+            <Route className="w-3.5 h-3.5" strokeWidth={1.75} />
+            Show Day {selectedDay} Route
+          </button>
+          {routeSummary && (
+            <span className="text-xs font-medium text-muted">
+              {routeSummary.distanceText} · ~{routeSummary.durationText}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Selected Place Detail Bar */}
       {selectedPlace && (
         <div className="ai-surface-teal rounded-xl p-3.5 space-y-2">
           <div className="space-y-0.5">
             <p className="text-[11px] font-bold text-brand">
-              Selected · Day {selectedPlace.dayNumber} ({selectedPlace.timeSlot})
+              Selected ·{" "}
+              {selectedPlace.dayNumber === 0
+                ? "Stay"
+                : `Day ${selectedPlace.dayNumber}`}{" "}
+              ({selectedPlace.timeSlot})
             </p>
             <h4 className="font-display text-sm font-bold text-foreground">
               {selectedPlace.name}
@@ -491,13 +684,18 @@ export function InteractiveMap({
                   <div className="flex items-center gap-1.5 text-[11px] font-medium">
                     {place.category === "restaurant" ? (
                       <Utensils className="w-3 h-3 text-accent" strokeWidth={1.75} />
+                    ) : place.category === "hotel" ? (
+                      <BedDouble className="w-3 h-3 text-violet-500" strokeWidth={1.75} />
                     ) : place.category === "attraction" ? (
                       <Compass className="w-3 h-3 text-brand" strokeWidth={1.75} />
                     ) : (
                       <Sparkles className="w-3 h-3 text-sky-500" strokeWidth={1.75} />
                     )}
                     <span className="text-muted">
-                      Day {place.dayNumber} · {place.timeSlot}
+                      {place.dayNumber === 0
+                        ? "Stay"
+                        : `Day ${place.dayNumber}`}{" "}
+                      · {place.timeSlot}
                     </span>
                   </div>
                   <p className="text-xs font-bold text-foreground truncate mt-0.5">

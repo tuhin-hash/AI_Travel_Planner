@@ -157,10 +157,15 @@ export function TripResultsView({
           {savedTripId ? "Back to My Trips" : "Back to Trip Planner"}
         </Link>
 
-        {itinerary.isDemo && (
+        {itinerary.isDemo ? (
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ai-orange text-accent border border-ai-orange-border">
             <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
             Demo Mode Sample Itinerary
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ai-teal text-brand border border-ai-teal-border">
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+            Live AI Generated
           </span>
         )}
       </div>
@@ -467,6 +472,7 @@ export function TripResultsView({
           <InteractiveMap
             destination={itinerary.destination}
             places={mapPlaces}
+            selectedDay={selectedDay}
             focusedPlaceId={focusedPlaceId}
             onSelectPlace={(id) => setFocusedPlaceId(id)}
           />

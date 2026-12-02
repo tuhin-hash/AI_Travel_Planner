@@ -42,6 +42,8 @@ export const TripFormInputSchema = z
     endDate: OptionalDateString,
     travelStyles: z.array(TravelStyleEnum).max(10).default([]),
     accommodationPreference: AccommodationPreferenceEnum.default("No preference"),
+    foodPreference: z.string().trim().max(80).optional().default(""),
+    transportationPreference: z.string().trim().max(80).optional().default(""),
     additionalPreferences: z
       .string()
       .trim()

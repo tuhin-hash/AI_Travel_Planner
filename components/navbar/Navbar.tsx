@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Compass, Menu, X, LogOut, User as UserIcon, Sparkles } from "lucide-react";
@@ -18,9 +18,25 @@ const NAV_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isConfigured, signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const { showToast } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [aiMode, setAiMode] = useState<"live" | "demo" | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (mounted && data?.mode) {
+          setAiMode(data.mode);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -104,12 +120,17 @@ export function Navbar() {
             </>
           ) : (
             <>
-              {!isConfigured && (
+              {aiMode === "live" ? (
+                <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ai-teal border border-ai-teal-border text-brand">
+                  <Sparkles className="w-3 h-3" strokeWidth={1.75} />
+                  Live AI
+                </span>
+              ) : aiMode === "demo" ? (
                 <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-ai-orange border border-ai-orange-border text-accent">
                   <Sparkles className="w-3 h-3" strokeWidth={1.75} />
                   Demo
                 </span>
-              )}
+              ) : null}
               <Link
                 href="/login"
                 className="px-3.5 py-2 rounded-full text-sm font-medium text-muted hover:text-foreground hover:bg-surface-subtle transition-colors"

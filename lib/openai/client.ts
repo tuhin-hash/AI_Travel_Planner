@@ -38,10 +38,37 @@ function normalizeBudgetConsistency(itinerary: TripItinerary, totalBudget: numbe
   };
 }
 
+function formatOpenAIError(err: unknown): Error {
+  if (err && typeof err === "object") {
+    const status = (err as { status?: number }).status;
+    const code = (err as { code?: string }).code;
+    const name = (err as { name?: string }).name;
+    if (status === 401) {
+      return new Error(
+        "OpenAI authentication failed (invalid OPENAI_API_KEY). Check your server environment configuration."
+      );
+    }
+    if (status === 429 || code === "insufficient_quota") {
+      return new Error(
+        "OpenAI quota or rate limit exceeded. Please check your OpenAI billing/usage or try again shortly."
+      );
+    }
+    if (name === "APIConnectionTimeoutError" || code === "ETIMEDOUT") {
+      return new Error(
+        "OpenAI request timed out while building your itinerary. Please try again."
+      );
+    }
+  }
+  return err instanceof Error
+    ? err
+    : new Error("Failed to communicate with OpenAI API.");
+}
+
 export async function generateItineraryWithAI(
-  input: TripFormInput
+  input: TripFormInput,
+  options?: { forceDemo?: boolean }
 ): Promise<TripItinerary> {
-  if (!isOpenAIConfigured()) {
+  if (options?.forceDemo || !isOpenAIConfigured()) {
     return generateDemoItinerary(input);
   }
 
@@ -137,21 +164,28 @@ JSON SCHEMA:
 - Travel Dates: ${input.startDate ? `${input.startDate} to ${input.endDate || "flexible"}` : "Flexible"}
 - Travel Styles: ${input.travelStyles.length ? input.travelStyles.join(", ") : "Balanced"}
 - Accommodation Preference: ${input.accommodationPreference}
+- Food Preference: ${input.foodPreference || "No preference"}
+- Transportation Preference: ${input.transportationPreference || "No preference"}
 - Additional Preferences: ${input.additionalPreferences || "None"}
 
 Generate all ${input.days} days completely.`;
 
   const openai = createOpenAIClient();
 
-  const completion = await openai.chat.completions.create({
-    model: getOpenAIModel(),
-    temperature: 0.7,
-    response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-  });
+  let completion;
+  try {
+    completion = await openai.chat.completions.create({
+      model: getOpenAIModel(),
+      temperature: 0.7,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    });
+  } catch (err) {
+    throw formatOpenAIError(err);
+  }
 
   const raw = completion.choices[0]?.message?.content;
   if (!raw) {
@@ -195,14 +229,16 @@ export async function regenerateDayWithAI(
 
   const dailyBudgetTarget = Math.round((input.budget * 0.88) / input.days);
 
-  const completion = await openai.chat.completions.create({
-    model: getOpenAIModel(),
-    temperature: 0.85,
-    response_format: { type: "json_object" },
-    messages: [
-      {
-        role: "system",
-        content: `You are VoyageAI. Regenerate ONLY Day ${dayNumber} of a ${input.days}-day trip to ${input.destination} for ${input.travelers} traveler(s).
+  let completion;
+  try {
+    completion = await openai.chat.completions.create({
+      model: getOpenAIModel(),
+      temperature: 0.85,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `You are VoyageAI. Regenerate ONLY Day ${dayNumber} of a ${input.days}-day trip to ${input.destination} for ${input.travelers} traveler(s).
 Keep all activities geographically clustered, realistic, and within ~${dailyBudgetTarget} ${input.currency} estimated daily expense.
 Return ONLY valid JSON matching DayItinerarySchema:
 {
@@ -220,15 +256,20 @@ Return ONLY valid JSON matching DayItinerarySchema:
   "estimatedDailyExpense": number,
   "travelNotes": "string"
 }`,
-      },
-      {
-        role: "user",
-        content: `Offer a fresh alternative itinerary for Day ${dayNumber} in ${input.destination}${
-          currentArea ? ` (previously ${currentArea})` : ""
-        }. Styles: ${input.travelStyles.join(", ") || "Balanced"}.`,
-      },
-    ],
-  });
+        },
+        {
+          role: "user",
+          content: `Offer a fresh alternative itinerary for Day ${dayNumber} in ${input.destination}${
+            currentArea ? ` (previously ${currentArea})` : ""
+          }. Styles: ${input.travelStyles.join(", ") || "Balanced"}. Food: ${
+            input.foodPreference || "No preference"
+          }. Transport: ${input.transportationPreference || "No preference"}.`,
+        },
+      ],
+    });
+  } catch (err) {
+    throw formatOpenAIError(err);
+  }
 
   const raw = completion.choices[0]?.message?.content;
   if (!raw) {

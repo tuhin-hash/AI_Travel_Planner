@@ -29,6 +29,8 @@ export interface TripFormInput {
   endDate?: string;
   travelStyles: TravelStyle[];
   accommodationPreference: AccommodationPreference;
+  foodPreference?: string;
+  transportationPreference?: string;
   additionalPreferences?: string;
 }
 
@@ -147,7 +149,7 @@ export interface SavedTrip {
   updated_at: string;
 }
 
-export type MapPlaceCategory = "attraction" | "restaurant" | "activity";
+export type MapPlaceCategory = "attraction" | "restaurant" | "hotel" | "activity";
 
 export interface MapPlace {
   id: string;

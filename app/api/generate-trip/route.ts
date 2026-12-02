@@ -26,7 +26,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const parsed = TripFormInputSchema.safeParse(body);
+    const rawBody = body as Record<string, unknown>;
+    const forceDemo = rawBody?.forceDemo === true;
+    const parsed = TripFormInputSchema.safeParse(rawBody);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -41,7 +43,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const itinerary = await generateItineraryWithAI(parsed.data);
+    const itinerary = await generateItineraryWithAI(parsed.data, { forceDemo });
 
     return NextResponse.json({
       itinerary,

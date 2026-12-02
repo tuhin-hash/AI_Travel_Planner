@@ -42,6 +42,49 @@ declare namespace google {
       CIRCLE = 0,
     }
 
+    enum TravelMode {
+      DRIVING = "DRIVING",
+      WALKING = "WALKING",
+    }
+
+    enum DirectionsStatus {
+      OK = "OK",
+    }
+
+    interface DirectionsLeg {
+      distance?: { text?: string; value?: number };
+      duration?: { text?: string; value?: number };
+    }
+
+    interface DirectionsRoute {
+      legs?: DirectionsLeg[];
+    }
+
+    interface DirectionsResult {
+      routes: DirectionsRoute[];
+    }
+
+    class DirectionsService {
+      route(
+        request: {
+          origin: LatLng | LatLngLiteral | string;
+          destination: LatLng | LatLngLiteral | string;
+          waypoints?: Array<{ location: LatLng | LatLngLiteral | string; stopover: boolean }>;
+          travelMode: TravelMode;
+        },
+        callback: (
+          result: DirectionsResult | null,
+          status: DirectionsStatus
+        ) => void
+      ): void;
+    }
+
+    class DirectionsRenderer {
+      constructor(opts?: Record<string, unknown>);
+      setMap(map: Map | null): void;
+      setDirections(directions: DirectionsResult): void;
+    }
+
     namespace places {
       interface PlaceResult {
         name?: string;
