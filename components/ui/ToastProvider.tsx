@@ -46,30 +46,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto bg-[#FFFFFF] rounded-2xl p-3.5 shadow-lg shadow-slate-900/10 flex items-start gap-3 animate-slide-up border border-[#E2E8F0]"
+            className="pointer-events-auto bg-surface rounded-2xl p-3.5 shadow-lg shadow-slate-900/15 dark:shadow-black/40 flex items-start gap-3 animate-slide-up border border-border"
           >
             {t.type === "success" && (
               <CheckCircle2
-                className="w-5 h-5 text-[#0F766E] shrink-0 mt-0.5"
+                className="w-5 h-5 text-brand shrink-0 mt-0.5"
                 strokeWidth={1.75}
               />
             )}
             {t.type === "error" && (
               <AlertCircle
-                className="w-5 h-5 text-rose-600 shrink-0 mt-0.5"
+                className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
                 strokeWidth={1.75}
               />
             )}
             {t.type === "info" && (
               <Sparkles
-                className="w-5 h-5 text-[#F97316] shrink-0 mt-0.5"
+                className="w-5 h-5 text-accent shrink-0 mt-0.5"
                 strokeWidth={1.75}
               />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-[#0F172A]">{t.title}</p>
+              <p className="text-sm font-semibold text-foreground">{t.title}</p>
               {t.description && (
-                <p className="text-xs text-[#64748B] mt-0.5 leading-relaxed">
+                <p className="text-xs text-muted mt-0.5 leading-relaxed">
                   {t.description}
                 </p>
               )}
@@ -78,7 +78,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss notification"
-              className="text-[#64748B] hover:text-[#0F172A] transition-colors p-0.5 rounded-lg"
+              className="text-muted hover:text-foreground transition-colors p-0.5 rounded-lg"
             >
               <X className="w-4 h-4" strokeWidth={1.5} />
             </button>

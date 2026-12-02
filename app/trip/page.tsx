@@ -127,8 +127,8 @@ export default function TripResultsPage() {
   if (!loaded) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <div className="h-44 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] animate-pulse" />
-        <div className="h-64 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] animate-pulse" />
+        <div className="h-44 rounded-2xl bg-surface border border-border animate-pulse" />
+        <div className="h-64 rounded-2xl bg-surface border border-border animate-pulse" />
       </div>
     );
   }
@@ -136,19 +136,19 @@ export default function TripResultsPage() {
   if (!payload) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center space-y-5">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F0FDFA] border border-teal-200 flex items-center justify-center">
-          <Compass className="w-7 h-7 text-[#0F766E]" strokeWidth={1.75} />
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-ai-teal border border-ai-teal-border flex items-center justify-center">
+          <Compass className="w-7 h-7 text-brand" strokeWidth={1.75} />
         </div>
-        <h1 className="font-display text-2xl font-extrabold text-[#0F172A]">
+        <h1 className="font-display text-2xl font-extrabold text-foreground">
           No active itinerary yet
         </h1>
-        <p className="text-sm text-[#64748B]">
+        <p className="text-sm text-muted">
           Start by choosing a destination, budget, and travel preferences in our
           AI Trip Planner.
         </p>
         <Link
           href="/plan"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white transition-colors"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
         >
           Plan a New Trip
         </Link>

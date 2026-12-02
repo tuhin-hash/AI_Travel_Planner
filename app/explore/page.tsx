@@ -41,20 +41,20 @@ export default function ExplorePage() {
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 space-y-10 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+          <p className="text-xs font-bold uppercase tracking-wider text-brand">
             Explore Destinations
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
             Curated places to inspire your next trip
           </h1>
-          <p className="text-sm text-[#64748B] max-w-2xl">
+          <p className="text-sm text-muted max-w-2xl">
             Browse top destinations with starting budget estimates, or jump
             straight into the AI planner for any city in the world.
           </p>
         </div>
         <Link
           href="/plan"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#F97316] hover:bg-[#EA580C] text-white transition-colors shrink-0 self-start md:self-auto shadow-sm"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover text-accent-fg transition-colors shrink-0 self-start md:self-auto shadow-sm"
         >
           <Sparkles className="w-4 h-4" strokeWidth={1.75} />
           Plan Custom Destination
@@ -65,7 +65,7 @@ export default function ExplorePage() {
       <div className="card-surface p-4 space-y-4">
         <div className="relative">
           <Search
-            className="w-4 h-4 text-[#64748B] absolute left-4 top-3.5"
+            className="w-4 h-4 text-muted absolute left-4 top-3.5"
             strokeWidth={1.5}
           />
           <input
@@ -73,7 +73,7 @@ export default function ExplorePage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by city, country, or vibe..."
-            className="w-full rounded-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#0F766E] focus:bg-white focus:outline-none pl-10 pr-4 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B]"
+            className="w-full rounded-full bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted"
           />
         </div>
 
@@ -85,8 +85,8 @@ export default function ExplorePage() {
               onClick={() => setSelectedTag(tag)}
               className={`px-4 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                 selectedTag === tag
-                  ? "bg-[#0F766E] text-white border-[#0F766E] font-semibold"
-                  : "bg-[#FFFFFF] text-[#64748B] border-[#E2E8F0] hover:text-[#0F172A] hover:border-slate-300"
+                  ? "bg-brand text-brand-fg border-brand font-semibold"
+                  : "bg-surface text-muted border-border hover:text-foreground"
               }`}
             >
               {tag}
@@ -104,16 +104,16 @@ export default function ExplorePage() {
         </div>
       ) : (
         <div className="card-surface p-12 text-center space-y-4">
-          <p className="font-display text-base font-bold text-[#0F172A]">
+          <p className="font-display text-base font-bold text-foreground">
             No curated destinations matched &ldquo;{query}&rdquo;
           </p>
-          <p className="text-sm text-[#64748B]">
+          <p className="text-sm text-muted">
             You can still generate a custom AI itinerary for any destination in
             the world.
           </p>
           <Link
             href={`/plan?destination=${encodeURIComponent(query)}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#F97316] hover:bg-[#EA580C] text-white"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover text-accent-fg"
           >
             <Sparkles className="w-4 h-4" strokeWidth={1.75} />
             Plan {query || "Custom Trip"} with AI

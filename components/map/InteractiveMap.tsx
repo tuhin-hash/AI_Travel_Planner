@@ -19,6 +19,7 @@ import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsSearchUrl,
 } from "@/lib/utils/format";
+import { useTheme } from "@/components/ui/ThemeProvider";
 
 interface InteractiveMapProps {
   destination: string;
@@ -27,10 +28,16 @@ interface InteractiveMapProps {
   onSelectPlace?: (placeId: string) => void;
 }
 
-const CATEGORY_COLORS: Record<MapPlaceCategory, string> = {
+const LIGHT_CATEGORY_COLORS: Record<MapPlaceCategory, string> = {
   attraction: "#0F766E",
   restaurant: "#F97316",
   activity: "#0284C7",
+};
+
+const DARK_CATEGORY_COLORS: Record<MapPlaceCategory, string> = {
+  attraction: "#2DD4BF",
+  restaurant: "#FB923C",
+  activity: "#38BDF8",
 };
 
 const CATEGORY_LABELS: Record<MapPlaceCategory, string> = {
@@ -38,6 +45,52 @@ const CATEGORY_LABELS: Record<MapPlaceCategory, string> = {
   restaurant: "Restaurants",
   activity: "Activities",
 };
+
+const DARK_MAP_STYLES: Array<Record<string, unknown>> = [
+  { elementType: "geometry", stylers: [{ color: "#0B1220" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#0B1220" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#94A3B8" }] },
+  {
+    featureType: "administrative.locality",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#F8FAFC" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#94A3B8" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "geometry",
+    stylers: [{ color: "#123B3A" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#1E293B" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#334155" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "geometry",
+    stylers: [{ color: "#334155" }],
+  },
+  {
+    featureType: "water",
+    elementType: "geometry",
+    stylers: [{ color: "#060B14" }],
+  },
+  {
+    featureType: "water",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#64748B" }],
+  },
+];
 
 function escapeHtml(value: string): string {
   return value
@@ -54,10 +107,17 @@ export function InteractiveMap({
   focusedPlaceId,
   onSelectPlace,
 }: InteractiveMapProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<Map<string, google.maps.Marker>>(new Map());
+  const markersRef = useRef<
+    Map<string, { marker: google.maps.Marker; category: MapPlaceCategory }>
+  >(new Map());
   const infoWindowRef = useRef<google.maps.InfoWindow | null>(null);
+  const themeRef = useRef(resolvedTheme);
+  themeRef.current = resolvedTheme;
 
   const [categoryFilter, setCategoryFilter] = useState<
     "all" | MapPlaceCategory
@@ -72,6 +132,23 @@ export function InteractiveMap({
     if (categoryFilter === "all") return places;
     return places.filter((p) => p.category === categoryFilter);
   }, [places, categoryFilter]);
+
+  const buildInfoWindowHtml = (
+    name: string,
+    dayNumber: number,
+    timeSlot: string,
+    location?: string
+  ) => {
+    const dark = themeRef.current === "dark";
+    const bg = dark ? "#172033" : "#FFFFFF";
+    const fg = dark ? "#F8FAFC" : "#0F172A";
+    const muted = dark ? "#94A3B8" : "#64748B";
+    return `<div style="background:${bg};color:${fg};padding:6px 8px;max-width:220px;border-radius:8px;">
+      <strong style="font-size:13px;">${escapeHtml(name)}</strong>
+      <div style="font-size:11px;color:${muted};margin-top:2px;">Day ${dayNumber} · ${escapeHtml(timeSlot)}</div>
+      ${location ? `<div style="font-size:11px;margin-top:4px;color:${fg};">${escapeHtml(location)}</div>` : ""}
+    </div>`;
+  };
 
   // Initialize Google Maps & Places resolution when API key is configured
   useEffect(() => {
@@ -88,9 +165,11 @@ export function InteractiveMap({
         const g = await loadGoogleMapsScript();
         if (cancelled || !mapContainerRef.current) return;
 
+        const darkNow = themeRef.current === "dark";
         const map = new g.maps.Map(mapContainerRef.current, {
           zoom: 12,
           center: { lat: 20, lng: 0 },
+          styles: darkNow ? DARK_MAP_STYLES : [],
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: true,
@@ -129,6 +208,11 @@ export function InteractiveMap({
               }
 
               const loc = results[0].geometry.location;
+              const palette =
+                themeRef.current === "dark"
+                  ? DARK_CATEGORY_COLORS
+                  : LIGHT_CATEGORY_COLORS;
+
               const marker = new g.maps.Marker({
                 map,
                 position: loc,
@@ -136,9 +220,10 @@ export function InteractiveMap({
                 icon: {
                   path: g.maps.SymbolPath.CIRCLE,
                   scale: 8,
-                  fillColor: CATEGORY_COLORS[place.category],
+                  fillColor: palette[place.category],
                   fillOpacity: 0.95,
-                  strokeColor: "#FFFFFF",
+                  strokeColor:
+                    themeRef.current === "dark" ? "#0B1220" : "#FFFFFF",
                   strokeWeight: 2,
                 },
               });
@@ -148,17 +233,18 @@ export function InteractiveMap({
                 onSelectPlace?.(place.id);
                 if (infoWindowRef.current) {
                   infoWindowRef.current.setContent(
-                    `<div style="color:#0F172A;padding:4px;max-width:220px;">
-                      <strong style="font-size:13px;">${escapeHtml(place.name)}</strong>
-                      <div style="font-size:11px;color:#64748B;margin-top:2px;">Day ${place.dayNumber} · ${escapeHtml(place.timeSlot)}</div>
-                      <div style="font-size:11px;margin-top:4px;">${escapeHtml(place.location)}</div>
-                    </div>`
+                    buildInfoWindowHtml(
+                      place.name,
+                      place.dayNumber,
+                      place.timeSlot,
+                      place.location
+                    )
                   );
                   infoWindowRef.current.open({ anchor: marker, map });
                 }
               });
 
-              markersMap.set(place.id, marker);
+              markersMap.set(place.id, { marker, category: place.category });
               bounds.extend(loc);
               resolvedCount += 1;
               if (resolvedCount > 1) {
@@ -194,10 +280,34 @@ export function InteractiveMap({
     return () => {
       cancelled = true;
       window.removeEventListener("voyageai:gm_auth_failure", handleAuthFailure);
-      markersMap.forEach((m) => m.setMap(null));
+      markersMap.forEach(({ marker }) => marker.setMap(null));
       markersMap.clear();
     };
   }, [destination, places, onSelectPlace]);
+
+  // Update Google Map style & marker colors dynamically on theme change without reloading
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || typeof window === "undefined" || !window.google?.maps) return;
+
+    map.setOptions({
+      styles: isDark ? DARK_MAP_STYLES : [],
+    });
+
+    const palette = isDark ? DARK_CATEGORY_COLORS : LIGHT_CATEGORY_COLORS;
+    const strokeColor = isDark ? "#0B1220" : "#FFFFFF";
+
+    markersRef.current.forEach(({ marker, category }) => {
+      marker.setIcon({
+        path: window.google!.maps.SymbolPath.CIRCLE,
+        scale: 8,
+        fillColor: palette[category],
+        fillOpacity: 0.95,
+        strokeColor,
+        strokeWeight: 2,
+      });
+    });
+  }, [isDark]);
 
   // Focus marker when focusedPlaceId changes
   useEffect(() => {
@@ -207,22 +317,19 @@ export function InteractiveMap({
       setSelectedPlace(match);
     }
 
-    const marker = markersRef.current.get(focusedPlaceId);
+    const entry = markersRef.current.get(focusedPlaceId);
     const map = mapInstanceRef.current;
-    if (marker && map) {
-      const pos = marker.getPosition();
+    if (entry && map) {
+      const pos = entry.marker.getPosition();
       if (pos) {
         map.panTo(pos);
         map.setZoom(14);
       }
       if (infoWindowRef.current && match) {
         infoWindowRef.current.setContent(
-          `<div style="color:#0F172A;padding:4px;max-width:220px;">
-            <strong style="font-size:13px;">${escapeHtml(match.name)}</strong>
-            <div style="font-size:11px;color:#64748B;margin-top:2px;">Day ${match.dayNumber} · ${escapeHtml(match.timeSlot)}</div>
-          </div>`
+          buildInfoWindowHtml(match.name, match.dayNumber, match.timeSlot)
         );
-        infoWindowRef.current.open({ anchor: marker, map });
+        infoWindowRef.current.open({ anchor: entry.marker, map });
       }
     }
   }, [focusedPlaceId, places]);
@@ -231,10 +338,10 @@ export function InteractiveMap({
     <section className="card-surface p-5 space-y-4">
       <div className="space-y-2.5">
         <div>
-          <h2 className="font-display text-base font-bold text-[#0F172A]">
+          <h2 className="font-display text-base font-bold text-foreground">
             Interactive Map &amp; Places
           </h2>
-          <p className="text-xs text-[#64748B]">
+          <p className="text-xs text-muted">
             Explore stops in {destination}.
           </p>
         </div>
@@ -249,8 +356,8 @@ export function InteractiveMap({
                 onClick={() => setCategoryFilter(cat)}
                 className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
                   categoryFilter === cat
-                    ? "bg-[#0F766E] text-white border-[#0F766E]"
-                    : "bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0] hover:text-[#0F172A]"
+                    ? "bg-brand text-brand-fg border-brand"
+                    : "bg-surface-subtle text-muted border-border hover:text-foreground"
                 }`}
               >
                 {cat === "all" ? "All" : CATEGORY_LABELS[cat]}
@@ -261,41 +368,44 @@ export function InteractiveMap({
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3.5 text-[11px] font-medium text-[#64748B]">
+      <div className="flex flex-wrap items-center gap-3.5 text-[11px] font-medium text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-brand" />
           Attractions
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#F97316]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-accent" />
           Restaurants
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-sky-600" />
+          <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
           Activities
         </span>
       </div>
 
       {/* Map Canvas or Graceful Fallback */}
-      <div className="rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#F8FAFC] min-h-[260px] relative">
+      <div className="rounded-xl overflow-hidden border border-border bg-surface-subtle min-h-[260px] relative">
         {mapStatus === "ready" || mapStatus === "checking" ? (
           <div ref={mapContainerRef} className="w-full h-[280px]" />
         ) : (
-          <div className="h-[260px] p-5 flex flex-col items-center justify-center text-center space-y-3 bg-gradient-to-br from-[#F0FDFA] to-[#F8FAFC]">
-            <div className="w-11 h-11 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] shadow-sm flex items-center justify-center">
+          <div className="h-[260px] p-5 flex flex-col items-center justify-center text-center space-y-3 bg-gradient-to-br from-ai-teal to-surface-subtle">
+            <div className="w-11 h-11 rounded-2xl bg-surface border border-border shadow-sm flex items-center justify-center">
               {mapStatus === "error" ? (
-                <AlertCircle className="w-5 h-5 text-rose-600" strokeWidth={1.75} />
+                <AlertCircle
+                  className="w-5 h-5 text-rose-600 dark:text-rose-400"
+                  strokeWidth={1.75}
+                />
               ) : (
-                <MapPin className="w-5 h-5 text-[#0F766E]" strokeWidth={1.75} />
+                <MapPin className="w-5 h-5 text-brand" strokeWidth={1.75} />
               )}
             </div>
             <div className="max-w-xs space-y-1">
-              <h3 className="font-display text-sm font-bold text-[#0F172A]">
+              <h3 className="font-display text-sm font-bold text-foreground">
                 {mapStatus === "error"
                   ? "Google Maps Could Not Load"
                   : "Interactive Map Fallback Mode"}
               </h3>
-              <p className="text-xs text-[#64748B] leading-relaxed">
+              <p className="text-xs text-muted leading-relaxed">
                 {mapStatus === "error"
                   ? errorMessage
                   : "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to .env.local to render live interactive markers here."}
@@ -305,7 +415,7 @@ export function InteractiveMap({
               href={buildGoogleMapsSearchUrl(destination)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
             >
               Open {destination} in Maps
               <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -318,13 +428,13 @@ export function InteractiveMap({
       {selectedPlace && (
         <div className="ai-surface-teal rounded-xl p-3.5 space-y-2">
           <div className="space-y-0.5">
-            <p className="text-[11px] font-bold text-[#0F766E]">
+            <p className="text-[11px] font-bold text-brand">
               Selected · Day {selectedPlace.dayNumber} ({selectedPlace.timeSlot})
             </p>
-            <h4 className="font-display text-sm font-bold text-[#0F172A]">
+            <h4 className="font-display text-sm font-bold text-foreground">
               {selectedPlace.name}
             </h4>
-            <p className="text-xs text-[#64748B] line-clamp-2">
+            <p className="text-xs text-muted line-clamp-2">
               {selectedPlace.description}
             </p>
           </div>
@@ -333,7 +443,7 @@ export function InteractiveMap({
               href={buildGoogleMapsSearchUrl(selectedPlace.mapsQuery)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-full text-xs font-medium bg-[#FFFFFF] hover:bg-slate-50 text-[#0F172A] border border-[#E2E8F0]"
+              className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surface-subtle text-foreground border border-border"
             >
               View Place
             </a>
@@ -341,7 +451,7 @@ export function InteractiveMap({
               href={buildGoogleMapsDirectionsUrl(selectedPlace.mapsQuery)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand hover:bg-brand-hover text-brand-fg"
             >
               <Navigation className="w-3.5 h-3.5" strokeWidth={1.75} />
               Directions
@@ -372,28 +482,28 @@ export function InteractiveMap({
               }}
               className={`p-3 rounded-xl border cursor-pointer transition-all ${
                 isSelected
-                  ? "bg-[#F0FDFA] border-[#0F766E]"
-                  : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-slate-300"
+                  ? "bg-ai-teal border-brand"
+                  : "bg-surface-subtle border-border hover:border-muted"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium">
                     {place.category === "restaurant" ? (
-                      <Utensils className="w-3 h-3 text-[#F97316]" strokeWidth={1.75} />
+                      <Utensils className="w-3 h-3 text-accent" strokeWidth={1.75} />
                     ) : place.category === "attraction" ? (
-                      <Compass className="w-3 h-3 text-[#0F766E]" strokeWidth={1.75} />
+                      <Compass className="w-3 h-3 text-brand" strokeWidth={1.75} />
                     ) : (
-                      <Sparkles className="w-3 h-3 text-sky-600" strokeWidth={1.75} />
+                      <Sparkles className="w-3 h-3 text-sky-500" strokeWidth={1.75} />
                     )}
-                    <span className="text-[#64748B]">
+                    <span className="text-muted">
                       Day {place.dayNumber} · {place.timeSlot}
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-[#0F172A] truncate mt-0.5">
+                  <p className="text-xs font-bold text-foreground truncate mt-0.5">
                     {place.name}
                   </p>
-                  <p className="text-[11px] text-[#64748B] truncate">
+                  <p className="text-[11px] text-muted truncate">
                     {place.location}
                   </p>
                 </div>
@@ -403,7 +513,7 @@ export function InteractiveMap({
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   aria-label={`Get directions to ${place.name}`}
-                  className="shrink-0 p-1.5 rounded-lg bg-[#FFFFFF] hover:bg-[#F0FDFA] text-[#64748B] hover:text-[#0F766E] border border-[#E2E8F0] transition-colors"
+                  className="shrink-0 p-1.5 rounded-lg bg-surface hover:bg-ai-teal text-muted hover:text-brand border border-border transition-colors"
                 >
                   <Navigation className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </a>

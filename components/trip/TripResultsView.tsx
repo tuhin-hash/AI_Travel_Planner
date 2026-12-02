@@ -151,29 +151,29 @@ export function TripResultsView({
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <Link
           href={savedTripId ? "/my-trips" : "/plan"}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#0F766E] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-brand transition-colors"
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
           {savedTripId ? "Back to My Trips" : "Back to Trip Planner"}
         </Link>
 
         {itinerary.isDemo && (
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-[#FFF7ED] text-[#EA580C] border border-[#FED7AA]">
-            <Sparkles className="w-3.5 h-3.5 text-[#F97316]" strokeWidth={1.75} />
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ai-orange text-accent border border-ai-orange-border">
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
             Demo Mode Sample Itinerary
           </span>
         )}
       </div>
 
       {/* Mobile Tab Switcher (Itinerary vs Map) */}
-      <div className="xl:hidden flex items-center gap-2 p-1 rounded-full bg-[#FFFFFF] border border-[#E2E8F0]">
+      <div className="xl:hidden flex items-center gap-2 p-1 rounded-full bg-surface border border-border">
         <button
           type="button"
           onClick={() => setMobileView("itinerary")}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition-colors ${
             mobileView === "itinerary"
-              ? "bg-[#0F766E] text-white"
-              : "text-[#64748B]"
+              ? "bg-brand text-brand-fg"
+              : "text-muted"
           }`}
         >
           <ListChecks className="w-4 h-4" strokeWidth={1.75} />
@@ -183,9 +183,7 @@ export function TripResultsView({
           type="button"
           onClick={() => setMobileView("map")}
           className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition-colors ${
-            mobileView === "map"
-              ? "bg-[#0F766E] text-white"
-              : "text-[#64748B]"
+            mobileView === "map" ? "bg-brand text-brand-fg" : "text-muted"
           }`}
         >
           <MapIcon className="w-4 h-4" strokeWidth={1.75} />
@@ -198,7 +196,7 @@ export function TripResultsView({
         {/* LEFT PANEL: Trip Parameters, Actions, Highlights & Tips */}
         <aside className="xl:col-span-3 xl:sticky xl:top-20 space-y-5">
           <div className="card-surface p-5 space-y-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">
               {itinerary.destination}
               {itinerary.country ? ` · ${itinerary.country}` : ""}
             </p>
@@ -209,14 +207,14 @@ export function TripResultsView({
                   type="text"
                   value={titleDraft}
                   onChange={(e) => setTitleDraft(e.target.value)}
-                  className="w-full rounded-xl bg-[#F8FAFC] border border-[#0F766E] px-3 py-2 text-sm font-bold text-[#0F172A] focus:outline-none"
+                  className="w-full rounded-xl bg-surface-subtle border border-brand px-3 py-2 text-sm font-bold text-foreground focus:outline-none"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleTitleSave}
                     disabled={savingTitle}
-                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0F766E] text-white"
+                    className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-brand text-brand-fg"
                   >
                     {savingTitle ? "Saving..." : "Save"}
                   </button>
@@ -226,7 +224,7 @@ export function TripResultsView({
                       setTitleDraft(itinerary.tripTitle);
                       setEditingTitle(false);
                     }}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F8FAFC] text-[#64748B] border border-[#E2E8F0]"
+                    className="px-3 py-1.5 rounded-full text-xs font-medium bg-surface-subtle text-muted border border-border"
                   >
                     Cancel
                   </button>
@@ -234,7 +232,7 @@ export function TripResultsView({
               </div>
             ) : (
               <div className="flex items-start justify-between gap-2">
-                <h1 className="font-display text-xl font-extrabold text-[#0F172A] tracking-tight leading-snug">
+                <h1 className="font-display text-xl font-extrabold text-foreground tracking-tight leading-snug">
                   {itinerary.tripTitle}
                 </h1>
                 {onEditTitle && (
@@ -245,7 +243,7 @@ export function TripResultsView({
                       setEditingTitle(true);
                     }}
                     aria-label="Edit trip title"
-                    className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F766E] hover:bg-[#F0FDFA] transition-colors shrink-0"
+                    className="p-1.5 rounded-lg text-muted hover:text-brand hover:bg-ai-teal transition-colors shrink-0"
                   >
                     <Pencil className="w-4 h-4" strokeWidth={1.75} />
                   </button>
@@ -253,19 +251,19 @@ export function TripResultsView({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 text-xs text-[#64748B]">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] font-medium">
-                <Calendar className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.5} />
+            <div className="flex flex-wrap gap-2 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-subtle border border-border font-medium">
+                <Calendar className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                 {itinerary.days.length}{" "}
                 {itinerary.days.length === 1 ? "Day" : "Days"}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] font-medium">
-                <Users className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.5} />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-subtle border border-border font-medium">
+                <Users className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                 {input.travelers}{" "}
                 {input.travelers === 1 ? "Traveler" : "Travelers"}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] font-medium">
-                <Wallet className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.5} />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-subtle border border-border font-medium">
+                <Wallet className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                 {formatCurrency(itinerary.totalBudget, itinerary.currency)}
               </span>
             </div>
@@ -278,8 +276,8 @@ export function TripResultsView({
                   disabled={isSaving || isSaved}
                   className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all ${
                     isSaved
-                      ? "bg-[#F0FDFA] text-[#0F766E] border border-teal-200"
-                      : "bg-[#0F766E] hover:bg-[#115E59] text-white shadow-sm"
+                      ? "bg-ai-teal text-brand border border-ai-teal-border"
+                      : "bg-brand hover:bg-brand-hover text-brand-fg shadow-sm"
                   } disabled:opacity-75`}
                 >
                   {isSaved ? (
@@ -301,7 +299,7 @@ export function TripResultsView({
                   type="button"
                   onClick={onRegenerateTrip}
                   disabled={isRegeneratingTrip}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold bg-[#FFF7ED] hover:bg-[#F97316] text-[#EA580C] hover:text-white border border-[#FED7AA] transition-colors disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold bg-ai-orange hover:bg-accent text-accent hover:text-accent-fg border border-ai-orange-border transition-colors disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`w-4 h-4 ${
@@ -314,22 +312,22 @@ export function TripResultsView({
               )}
             </div>
 
-            <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-3 flex items-start gap-2 text-[11px] text-[#64748B] leading-relaxed">
-              <Info className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" strokeWidth={1.75} />
+            <div className="rounded-xl bg-surface-subtle border border-border p-3 flex items-start gap-2 text-[11px] text-muted leading-relaxed">
+              <Info className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" strokeWidth={1.75} />
               <p>{itinerary.disclaimer}</p>
             </div>
           </div>
 
           {/* AI Travel Tips */}
           <div className="ai-surface-teal rounded-2xl p-5 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#0F766E] font-display">
-              <Lightbulb className="w-4 h-4 text-[#F97316]" strokeWidth={1.75} />
+            <div className="flex items-center gap-2 text-sm font-bold text-brand font-display">
+              <Lightbulb className="w-4 h-4 text-accent" strokeWidth={1.75} />
               <h3>AI Travel Tips</h3>
             </div>
-            <ul className="space-y-2 text-xs text-[#0F172A]/85 leading-relaxed">
+            <ul className="space-y-2 text-xs text-foreground/90 leading-relaxed">
               {itinerary.bestTravelTips.map((tip, i) => (
                 <li key={i} className="flex items-start gap-2">
-                  <span className="text-[#0F766E] font-bold">•</span>
+                  <span className="text-brand font-bold">•</span>
                   <span>{tip}</span>
                 </li>
               ))}
@@ -346,23 +344,23 @@ export function TripResultsView({
           {/* Overview & Highlights */}
           <section className="card-surface p-5 sm:p-6 space-y-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
+              <h2 className="font-display text-lg font-bold text-foreground">
                 Destination Overview
               </h2>
-              <p className="text-sm text-[#64748B] leading-relaxed mt-1.5">
+              <p className="text-sm text-muted leading-relaxed mt-1.5">
                 {itinerary.overview}
               </p>
             </div>
 
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted mb-2">
                 Trip Highlights
               </h3>
               <div className="flex flex-wrap gap-1.5">
                 {itinerary.highlights.map((h) => (
                   <span
                     key={h}
-                    className="px-3 py-1 rounded-full text-xs font-medium bg-[#F0FDFA] border border-teal-200 text-[#0F766E]"
+                    className="px-3 py-1 rounded-full text-xs font-medium bg-ai-teal border border-ai-teal-border text-brand"
                   >
                     {h}
                   </span>
@@ -394,34 +392,34 @@ export function TripResultsView({
 
           {/* Accommodation & Transport */}
           <section className="card-surface p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-2 text-base font-bold text-[#0F172A] font-display">
-              <BedDouble className="w-4 h-4 text-[#0F766E]" strokeWidth={1.75} />
+            <div className="flex items-center gap-2 text-base font-bold text-foreground font-display">
+              <BedDouble className="w-4 h-4 text-brand" strokeWidth={1.75} />
               <h2>Accommodation Suggestions</h2>
             </div>
             <div className="space-y-3">
               {itinerary.accommodationSuggestions.map((stay) => (
                 <div
                   key={stay.name}
-                  className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-1.5"
+                  className="rounded-xl bg-surface-subtle border border-border p-4 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F766E]">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand">
                       {stay.tier} · {stay.area}
                     </span>
-                    <span className="text-xs font-bold text-[#0F172A]">
+                    <span className="text-xs font-bold text-foreground">
                       ~{formatCurrency(stay.estimatedPerNight, itinerary.currency)}
                       /night
                     </span>
                   </div>
-                  <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                  <h4 className="font-display text-sm font-bold text-foreground">
                     {stay.name}
                   </h4>
-                  <p className="text-xs text-[#64748B]">{stay.description}</p>
+                  <p className="text-xs text-muted">{stay.description}</p>
                   <a
                     href={buildGoogleMapsSearchUrl(stay.mapsQuery)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#115E59] pt-1"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand-hover pt-1"
                   >
                     View area on Maps
                     <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
@@ -432,25 +430,25 @@ export function TripResultsView({
           </section>
 
           <section className="card-surface p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-2 text-base font-bold text-[#0F172A] font-display">
-              <Train className="w-4 h-4 text-[#0F766E]" strokeWidth={1.75} />
+            <div className="flex items-center gap-2 text-base font-bold text-foreground font-display">
+              <Train className="w-4 h-4 text-brand" strokeWidth={1.75} />
               <h2>Transportation Recommendations</h2>
             </div>
             <div className="space-y-3">
               {itinerary.transportationRecommendations.map((tr) => (
                 <div
                   key={tr.mode}
-                  className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 space-y-1.5"
+                  className="rounded-xl bg-surface-subtle border border-border p-4 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-display text-sm font-bold text-[#0F172A]">
+                    <h4 className="font-display text-sm font-bold text-foreground">
                       {tr.mode}
                     </h4>
-                    <span className="text-xs text-[#EA580C] font-semibold">
+                    <span className="text-xs text-accent font-semibold">
                       {tr.estimatedCost}
                     </span>
                   </div>
-                  <p className="text-xs text-[#64748B] leading-relaxed">
+                  <p className="text-xs text-muted leading-relaxed">
                     {tr.details}
                   </p>
                 </div>

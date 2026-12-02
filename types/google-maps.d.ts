@@ -7,6 +7,7 @@ declare namespace google {
       setZoom(zoom: number): void;
       panTo(latLng: LatLngLiteral | LatLng): void;
       fitBounds(bounds: LatLngBounds): void;
+      setOptions(opts: Record<string, unknown>): void;
     }
 
     class Marker {

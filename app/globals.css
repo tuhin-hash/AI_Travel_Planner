@@ -5,15 +5,41 @@
 :root {
   --bg-primary: #f8fafc;
   --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
   --brand-primary: #0f766e;
   --brand-hover: #115e59;
+  --brand-fg: #ffffff;
   --accent-ai: #f97316;
-  --accent-ai-hover: #ea580c;
+  --accent-hover: #ea580c;
+  --accent-fg: #ffffff;
   --text-main: #0f172a;
   --text-secondary: #64748b;
   --border-subtle: #e2e8f0;
   --tint-ai-teal: #f0fdfa;
+  --tint-ai-teal-border: #99f6e4;
   --tint-ai-orange: #fff7ed;
+  --tint-ai-orange-border: #fed7aa;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-primary: #0b1220;
+  --bg-card: #172033;
+  --bg-subtle: #0f172a;
+  --brand-primary: #2dd4bf;
+  --brand-hover: #14b8a6;
+  --brand-fg: #0b1220;
+  --accent-ai: #fb923c;
+  --accent-hover: #f97316;
+  --accent-fg: #0b1220;
+  --text-main: #f8fafc;
+  --text-secondary: #94a3b8;
+  --border-subtle: #334155;
+  --tint-ai-teal: #123b3a;
+  --tint-ai-teal-border: #1e5b58;
+  --tint-ai-orange: #3a261b;
+  --tint-ai-orange-border: #6b3f24;
+  color-scheme: dark;
 }
 
 html {
@@ -28,6 +54,7 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 h1,
@@ -38,61 +65,65 @@ h4,
   font-family: var(--font-plus-jakarta), system-ui, sans-serif;
 }
 
-/* Clean daylight scrollbar */
+/* Theme-aware scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--bg-subtle);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-subtle);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--text-secondary);
 }
 
 @layer utilities {
   .glass-panel {
-    background: rgba(255, 255, 255, 0.88);
+    background: color-mix(in srgb, var(--bg-card) 88%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-subtle);
   }
 
   .card-surface {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
     border-radius: 1rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .card-surface-hover {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
     border-radius: 1rem;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease,
+      background-color 0.2s ease;
   }
 
   .card-surface-hover:hover {
-    border-color: #0f766e;
-    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.1);
+    border-color: var(--brand-primary);
+    box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.14);
     transform: translateY(-2px);
   }
 
   .ai-surface-teal {
-    background-color: #f0fdfa;
-    border: 1px solid #99f6e4;
+    background-color: var(--tint-ai-teal);
+    border: 1px solid var(--tint-ai-teal-border);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .ai-surface-orange {
-    background-color: #fff7ed;
-    border: 1px solid #fed7aa;
+    background-color: var(--tint-ai-orange);
+    border: 1px solid var(--tint-ai-orange-border);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 }

@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -9,18 +10,22 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#F8FAFC",
-        surface: "#FFFFFF",
-        "surface-subtle": "#F1F5F9",
-        brand: "#0F766E",
-        "brand-hover": "#115E59",
-        accent: "#F97316",
-        "accent-hover": "#EA580C",
-        foreground: "#0F172A",
-        muted: "#64748B",
-        border: "#E2E8F0",
-        "ai-teal": "#F0FDFA",
-        "ai-orange": "#FFF7ED",
+        background: "var(--bg-primary)",
+        surface: "var(--bg-card)",
+        "surface-subtle": "var(--bg-subtle)",
+        brand: "var(--brand-primary)",
+        "brand-hover": "var(--brand-hover)",
+        "brand-fg": "var(--brand-fg)",
+        accent: "var(--accent-ai)",
+        "accent-hover": "var(--accent-hover)",
+        "accent-fg": "var(--accent-fg)",
+        foreground: "var(--text-main)",
+        muted: "var(--text-secondary)",
+        border: "var(--border-subtle)",
+        "ai-teal": "var(--tint-ai-teal)",
+        "ai-teal-border": "var(--tint-ai-teal-border)",
+        "ai-orange": "var(--tint-ai-orange)",
+        "ai-orange-border": "var(--tint-ai-orange-border)",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "sans-serif"],

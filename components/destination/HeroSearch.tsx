@@ -21,11 +21,11 @@ export function HeroSearch() {
   return (
     <form
       onSubmit={handleSearch}
-      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl sm:rounded-full bg-[#FFFFFF] border border-[#E2E8F0] shadow-lg shadow-slate-900/5 max-w-xl focus-within:border-[#0F766E] transition-colors"
+      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 rounded-2xl sm:rounded-full bg-surface border border-border shadow-lg shadow-slate-900/5 dark:shadow-black/30 max-w-xl focus-within:border-brand transition-colors"
     >
       <div className="relative flex-1 flex items-center">
         <Search
-          className="w-4 h-4 text-[#64748B] ml-3.5 shrink-0"
+          className="w-4 h-4 text-muted ml-3.5 shrink-0"
           strokeWidth={1.75}
         />
         <input
@@ -34,12 +34,12 @@ export function HeroSearch() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Where to? (e.g., Tokyo, Goa, Paris)"
           aria-label="Search destination"
-          className="w-full bg-transparent px-3 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none"
+          className="w-full bg-transparent px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none"
         />
       </div>
       <button
         type="submit"
-        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl sm:rounded-full text-sm font-semibold bg-[#F97316] hover:bg-[#EA580C] text-white transition-colors shrink-0 shadow-sm"
+        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl sm:rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover text-accent-fg transition-colors shrink-0 shadow-sm"
       >
         <Sparkles className="w-4 h-4" strokeWidth={1.75} />
         Start Planning

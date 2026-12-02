@@ -121,26 +121,26 @@ export default function MyTripsPage() {
   if (isConfigured && !authLoading && !user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center space-y-5 animate-fade-in">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-[#F0FDFA] border border-teal-200 flex items-center justify-center">
-          <Lock className="w-6 h-6 text-[#0F766E]" strokeWidth={1.75} />
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-ai-teal border border-ai-teal-border flex items-center justify-center">
+          <Lock className="w-6 h-6 text-brand" strokeWidth={1.75} />
         </div>
-        <h1 className="font-display text-2xl font-extrabold text-[#0F172A]">
+        <h1 className="font-display text-2xl font-extrabold text-foreground">
           Sign in to view your saved trips
         </h1>
-        <p className="text-sm text-[#64748B]">
+        <p className="text-sm text-muted">
           Your saved itineraries are protected with Supabase Row Level Security.
           Sign in to access, edit, or delete your trips.
         </p>
         <div className="flex items-center justify-center gap-3">
           <Link
             href="/login?next=/my-trips"
-            className="px-6 py-2.5 rounded-full text-sm font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white"
+            className="px-6 py-2.5 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg"
           >
             Sign In
           </Link>
           <Link
             href="/signup"
-            className="px-6 py-2.5 rounded-full text-sm font-medium bg-[#FFFFFF] border border-[#E2E8F0] text-[#0F172A]"
+            className="px-6 py-2.5 rounded-full text-sm font-medium bg-surface border border-border text-foreground"
           >
             Create Account
           </Link>
@@ -154,13 +154,13 @@ export default function MyTripsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+          <p className="text-xs font-bold uppercase tracking-wider text-brand">
             Travel Dashboard
           </p>
-          <h1 className="font-display text-3xl font-extrabold text-[#0F172A] tracking-tight">
+          <h1 className="font-display text-3xl font-extrabold text-foreground tracking-tight">
             My Saved Trips
           </h1>
-          <p className="text-sm text-[#64748B]">
+          <p className="text-sm text-muted">
             {storageMode === "demo-local"
               ? "Demo Mode: Trips are stored locally in this browser. Add Supabase credentials for cloud sync."
               : "Manage your saved AI-generated itineraries."}
@@ -169,7 +169,7 @@ export default function MyTripsPage() {
 
         <Link
           href="/plan"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white transition-colors self-start sm:self-auto shadow-sm"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors self-start sm:self-auto shadow-sm"
         >
           <Plus className="w-4 h-4" strokeWidth={1.75} />
           New Trip
@@ -180,7 +180,7 @@ export default function MyTripsPage() {
       <div className="card-surface p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className="md:col-span-2 relative">
           <Search
-            className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3"
+            className="w-4 h-4 text-muted absolute left-3.5 top-3"
             strokeWidth={1.5}
           />
           <input
@@ -188,7 +188,7 @@ export default function MyTripsPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search saved trips..."
-            className="w-full rounded-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#0F766E] focus:bg-white focus:outline-none pl-10 pr-4 py-2 text-sm text-[#0F172A]"
+            className="w-full rounded-full bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none pl-10 pr-4 py-2 text-sm text-foreground"
           />
         </div>
 
@@ -196,7 +196,7 @@ export default function MyTripsPage() {
           value={destinationFilter}
           onChange={(e) => setDestinationFilter(e.target.value)}
           aria-label="Filter by destination"
-          className="rounded-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#0F766E] focus:bg-white focus:outline-none px-4 py-2 text-sm text-[#0F172A]"
+          className="rounded-full bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none px-4 py-2 text-sm text-foreground"
         >
           <option value="all">All Destinations</option>
           {destinationOptions.map((dest) => (
@@ -212,7 +212,7 @@ export default function MyTripsPage() {
             setSortOrder(e.target.value as "newest" | "oldest")
           }
           aria-label="Sort trips"
-          className="rounded-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#0F766E] focus:bg-white focus:outline-none px-4 py-2 text-sm text-[#0F172A]"
+          className="rounded-full bg-surface-subtle border border-border focus:border-brand focus:bg-surface focus:outline-none px-4 py-2 text-sm text-foreground"
         >
           <option value="newest">Newest First</option>
           <option value="oldest">Oldest First</option>
@@ -225,7 +225,7 @@ export default function MyTripsPage() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-80 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] animate-pulse"
+              className="h-80 rounded-2xl bg-surface border border-border animate-pulse"
             />
           ))}
         </div>
@@ -236,7 +236,7 @@ export default function MyTripsPage() {
               key={trip.id}
               className="card-surface-hover overflow-hidden flex flex-col"
             >
-              <div className="relative h-44 w-full bg-slate-100">
+              <div className="relative h-44 w-full bg-surface-subtle">
                 <Image
                   src={getDestinationImage(trip.destination)}
                   alt={trip.destination}
@@ -244,12 +244,12 @@ export default function MyTripsPage() {
                   sizes="(max-width: 768px) 100vw, 33vw"
                   className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-900/15 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent" />
                 <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-teal-200">
                     {trip.destination}
                   </span>
-                  <span className="text-[11px] font-medium text-[#0F172A] bg-[#FFFFFF]/90 px-2.5 py-0.5 rounded-full backdrop-blur-sm">
+                  <span className="text-[11px] font-medium text-foreground bg-surface/90 px-2.5 py-0.5 rounded-full backdrop-blur-sm border border-border/60">
                     {new Date(trip.created_at).toLocaleDateString()}
                   </span>
                 </div>
@@ -257,29 +257,29 @@ export default function MyTripsPage() {
 
               <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                 <div className="space-y-3">
-                  <h3 className="font-display text-lg font-bold text-[#0F172A] line-clamp-2">
+                  <h3 className="font-display text-lg font-bold text-foreground line-clamp-2">
                     {trip.title}
                   </h3>
-                  <div className="flex flex-wrap gap-2 text-xs text-[#64748B]">
-                    <span className="inline-flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-full border border-[#E2E8F0] font-medium">
-                      <Calendar className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.5} />
+                  <div className="flex flex-wrap gap-2 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1 bg-surface-subtle px-2.5 py-1 rounded-full border border-border font-medium">
+                      <Calendar className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                       {trip.duration} days
                     </span>
-                    <span className="inline-flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-full border border-[#E2E8F0] font-medium">
-                      <Users className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.5} />
+                    <span className="inline-flex items-center gap-1 bg-surface-subtle px-2.5 py-1 rounded-full border border-border font-medium">
+                      <Users className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                       {trip.travelers}
                     </span>
-                    <span className="inline-flex items-center gap-1 bg-[#F8FAFC] px-2.5 py-1 rounded-full border border-[#E2E8F0] font-medium">
-                      <Wallet className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.5} />
+                    <span className="inline-flex items-center gap-1 bg-surface-subtle px-2.5 py-1 rounded-full border border-border font-medium">
+                      <Wallet className="w-3.5 h-3.5 text-brand" strokeWidth={1.5} />
                       {formatCurrency(Number(trip.budget), trip.currency)}
                     </span>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
                   <Link
                     href={`/trip/${trip.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
                   >
                     Open Trip
                     <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -289,7 +289,7 @@ export default function MyTripsPage() {
                     type="button"
                     onClick={() => setDeleteTarget(trip)}
                     aria-label={`Delete ${trip.title}`}
-                    className="p-2 rounded-full text-[#64748B] hover:text-rose-600 hover:bg-rose-50 border border-[#E2E8F0] transition-colors"
+                    className="p-2 rounded-full text-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-border transition-colors"
                   >
                     <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                   </button>
@@ -300,20 +300,20 @@ export default function MyTripsPage() {
         </div>
       ) : (
         <div className="card-surface p-14 text-center space-y-4">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#F0FDFA] border border-teal-200 flex items-center justify-center">
-            <Compass className="w-6 h-6 text-[#0F766E]" strokeWidth={1.75} />
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-ai-teal border border-ai-teal-border flex items-center justify-center">
+            <Compass className="w-6 h-6 text-brand" strokeWidth={1.75} />
           </div>
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">
+          <h2 className="font-display text-lg font-bold text-foreground">
             {trips.length === 0 ? "No saved trips yet" : "No matching trips"}
           </h2>
-          <p className="text-sm text-[#64748B] max-w-md mx-auto">
+          <p className="text-sm text-muted max-w-md mx-auto">
             {trips.length === 0
               ? "Generate your first AI travel itinerary and save it here for quick access."
               : "Try clearing your search or destination filter."}
           </p>
           <Link
             href="/plan"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#0F766E] hover:bg-[#115E59] text-white"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg"
           >
             <Plus className="w-4 h-4" strokeWidth={1.75} />
             Create Your First Trip
