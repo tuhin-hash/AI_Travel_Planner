@@ -147,5 +147,7 @@ export const TripItinerarySchema = z.object({
     .min(1),
   days: z.array(DayItinerarySchema).min(1),
   isDemo: z.boolean().default(false),
+  provider: z.enum(["ollama", "openai", "demo"]).optional(),
+  model: z.string().optional(),
   disclaimer: z.string(),
 });

@@ -9,7 +9,13 @@ type ConnStatus = "connected" | "demo" | "error";
 interface ServiceHealth {
   allLive: boolean;
   services: {
-    ai: { status: AIStatus; model: string };
+    ai: {
+      status: AIStatus;
+      provider: "ollama" | "openai" | "demo";
+      model: string;
+      label?: string;
+      hint?: string;
+    };
     auth: { status: ConnStatus };
     maps: { status: ConnStatus; provider?: string };
   };
@@ -23,10 +29,6 @@ function statusPillClasses(status: AIStatus | ConnStatus): string {
     return "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800";
   }
   return "bg-ai-orange text-accent border-ai-orange-border";
-}
-
-function formatStatusLabel(status: AIStatus | ConnStatus): string {
-  return status.toUpperCase();
 }
 
 export function ServiceStatusBadge() {
@@ -84,9 +86,9 @@ export function ServiceStatusBadge() {
     maps.status === "connected";
 
   const summaryLabel = health.allLive
-    ? "Live"
+    ? "All Live"
     : hasError
-    ? "Service Error"
+    ? ai.label || "Service Issue"
     : anyLive
     ? "Partial Live"
     : "Demo";
@@ -96,6 +98,13 @@ export function ServiceStatusBadge() {
     : hasError
     ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
     : "bg-ai-orange border-ai-orange-border text-accent";
+
+  const aiProviderTitle =
+    ai.provider === "ollama"
+      ? `Ollama (${ai.model})`
+      : ai.provider === "openai"
+      ? `OpenAI (${ai.model})`
+      : "Demo AI";
 
   return (
     <div ref={containerRef} className="relative">
@@ -121,7 +130,7 @@ export function ServiceStatusBadge() {
         <div
           role="dialog"
           aria-label="Integration status details"
-          className="absolute right-0 mt-2 w-64 rounded-2xl bg-surface border border-border shadow-xl p-3.5 space-y-2.5 z-50 animate-fade-in"
+          className="absolute right-0 mt-2 w-72 rounded-2xl bg-surface border border-border shadow-xl p-3.5 space-y-2.5 z-50 animate-fade-in"
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
             Service Status
@@ -129,15 +138,15 @@ export function ServiceStatusBadge() {
 
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-foreground font-medium">
-                AI ({ai.model})
+              <span className="text-foreground font-medium truncate">
+                {aiProviderTitle}
               </span>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusPillClasses(
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${statusPillClasses(
                   ai.status
                 )}`}
               >
-                {formatStatusLabel(ai.status)}
+                {(ai.label || ai.status).toUpperCase()}
               </span>
             </div>
 
@@ -150,7 +159,7 @@ export function ServiceStatusBadge() {
                   auth.status
                 )}`}
               >
-                {formatStatusLabel(auth.status)}
+                {auth.status.toUpperCase()}
               </span>
             </div>
 
@@ -163,16 +172,15 @@ export function ServiceStatusBadge() {
                   maps.status
                 )}`}
               >
-                {formatStatusLabel(maps.status)}
+                {maps.status.toUpperCase()}
               </span>
             </div>
           </div>
 
-          {!health.allLive && (
-            <p className="text-[11px] text-muted pt-2 border-t border-border leading-relaxed">
-              Add missing keys in <code className="text-foreground">.env.local</code>{" "}
-              and restart the server to activate live services.
-            </p>
+          {ai.hint && (
+            <div className="rounded-xl bg-surface-subtle border border-border p-2.5 text-[11px] text-muted leading-relaxed">
+              <strong className="text-foreground">AI Setup:</strong> {ai.hint}
+            </div>
           )}
         </div>
       )}

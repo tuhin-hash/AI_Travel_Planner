@@ -74,11 +74,32 @@ export function TripPlannerForm() {
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiHealth, setAiHealth] = useState<{
+    provider: string;
+    model: string;
+    label: string;
+    status: string;
+  } | null>(null);
 
   useEffect(() => {
     const destParam = searchParams.get("destination");
     if (destParam) setDestination(destParam);
   }, [searchParams]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (mounted && data?.services?.ai) {
+          setAiHealth(data.services.ai);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filteredSuggestions = useMemo(() => {
     const q = destination.trim().toLowerCase();
@@ -94,8 +115,7 @@ export function TripPlannerForm() {
     );
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitTripRequest = async (forceDemo = false) => {
     setError(null);
 
     const trimmedDest = destination.trim();
@@ -126,7 +146,7 @@ export function TripPlannerForm() {
       return;
     }
 
-    const payload: TripFormInput = {
+    const payload: TripFormInput & { forceDemo?: boolean } = {
       destination: trimmedDest,
       startingLocation: startingLocation.trim() || undefined,
       budget: numericBudget,
@@ -144,6 +164,7 @@ export function TripPlannerForm() {
           ? transportationPreference
           : undefined,
       additionalPreferences: additionalPreferences.trim() || undefined,
+      ...(forceDemo ? { forceDemo: true } : {}),
     };
 
     setIsGenerating(true);
@@ -193,6 +214,11 @@ export function TripPlannerForm() {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitTripRequest(false);
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
@@ -201,9 +227,20 @@ export function TripPlannerForm() {
           className="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-4 flex items-start gap-3 text-sm text-rose-700 dark:text-rose-300"
         >
           <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" strokeWidth={1.75} />
-          <div className="flex-1">
-            <p className="font-semibold">Unable to generate trip</p>
-            <p className="text-xs opacity-90 mt-0.5">{error}</p>
+          <div className="flex-1 space-y-2">
+            <div>
+              <p className="font-semibold">Unable to generate trip</p>
+              <p className="text-xs opacity-90 mt-0.5">{error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => submitTripRequest(true)}
+              disabled={isGenerating}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-surface text-foreground border border-border hover:border-brand transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-accent" strokeWidth={1.75} />
+              Try Sample in Demo Mode
+            </button>
           </div>
         </div>
       )}
@@ -538,25 +575,45 @@ export function TripPlannerForm() {
       {/* Submit */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
         <p className="text-xs text-muted">
-          Uses OpenAI when configured, or falls back to VoyageAI Demo Mode.
+          {aiHealth
+            ? `Active AI: ${
+                aiHealth.provider === "ollama"
+                  ? `Ollama (${aiHealth.model})`
+                  : aiHealth.provider === "openai"
+                  ? `OpenAI (${aiHealth.model})`
+                  : "Demo Mode"
+              } · ${aiHealth.label}`
+            : "Checking local Ollama AI connection..."}
         </p>
-        <button
-          type="submit"
-          disabled={isGenerating}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover text-accent-fg transition-all shadow-md shadow-orange-500/20 disabled:opacity-60"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Building Your Itinerary...
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4" strokeWidth={1.75} />
-              Generate My Trip
-            </>
-          )}
-        </button>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+          <button
+            type="button"
+            disabled={isGenerating}
+            onClick={() => submitTripRequest(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-3.5 rounded-full text-xs font-semibold bg-surface hover:bg-surface-subtle text-foreground border border-border transition-colors disabled:opacity-60"
+          >
+            Use Demo Sample
+          </button>
+          <button
+            type="submit"
+            disabled={isGenerating}
+            className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold bg-accent hover:bg-accent-hover text-accent-fg transition-all shadow-md shadow-orange-500/20 disabled:opacity-60"
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {aiHealth?.provider === "ollama"
+                  ? "Generating with Local AI (15–45s)..."
+                  : "Building Your Itinerary..."}
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" strokeWidth={1.75} />
+                Generate My Trip
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </form>
   );

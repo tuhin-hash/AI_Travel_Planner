@@ -508,6 +508,8 @@ export function generateDemoItinerary(input: TripFormInput): TripItinerary {
     transportationRecommendations: template.transport,
     days,
     isDemo: true,
+    provider: "demo",
+    model: "local-demo-template",
     disclaimer:
       "Demo Mode: Sample itinerary generated locally without OpenAI API. Costs are illustrative estimates—verify live prices, availability, and opening hours before booking.",
   };

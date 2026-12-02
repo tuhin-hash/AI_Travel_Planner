@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { TripFormInputSchema } from "@/lib/openai/schema";
-import { regenerateDayWithAI } from "@/lib/openai/client";
+import { AIProviderError, regenerateDay } from "@/lib/ai/provider";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 const RegenerateDayRequestSchema = z.object({
   input: TripFormInputSchema,
   dayNumber: z.number().int().min(1).max(30),
   currentArea: z.string().optional(),
+  forceDemo: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -42,14 +43,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await regenerateDayWithAI(
+    const result = await regenerateDay(
       parsed.data.input,
       parsed.data.dayNumber,
-      parsed.data.currentArea
+      parsed.data.currentArea,
+      { forceDemo: parsed.data.forceDemo }
     );
 
     return NextResponse.json(result);
   } catch (error) {
+    if (error instanceof AIProviderError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
     const message =
       error instanceof Error ? error.message : "Failed to regenerate day.";
     return NextResponse.json({ error: message }, { status: 500 });

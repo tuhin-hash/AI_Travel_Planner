@@ -1,60 +1,58 @@
-# VoyageAI — AI-Powered Travel Planner
+# VoyageAI — AI-Powered Travel Planner (Free Local AI + OpenStreetMap)
 
-VoyageAI is a full-stack AI travel planning platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **OpenAI**, **Leaflet + OpenStreetMap + OSRM**, and **Supabase**.
+VoyageAI is a full-stack AI travel planning platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Ollama (Local AI)**, **Leaflet + OpenStreetMap + OSRM**, and **Supabase**.
 
-It features the **Coastal & Daylight** design system with persistent **Light**, **Dark**, and **System** themes, a 3-column desktop planning workspace, mobile map tabs, and automatic Demo Mode fallback when OpenAI/Supabase credentials are not configured.
+It runs **100% free** with local Ollama AI (`llama3.2:3b`) and OpenStreetMap/Nominatim/OSRM—requiring zero paid AI or mapping API keys.
 
 ---
 
 ## Features
 
-- **Landing & Explore Pages**: Curated destination inspiration cards (Goa, Bali, Paris, Tokyo, Manali, Dubai, Santorini, Kyoto) with best-time badges, starting budget estimates, and tag filtering.
-- **AI Trip Generator**: Destination autocomplete, starting location, budget & currency (`INR`, `USD`, `EUR`, `GBP`), duration (1–30 days), travelers (1–20), dates, travel styles, accommodation tier, food preference, transportation preference, and custom AI instructions.
-- **Live AI, Demo & Error Modes**:
-  - **Live Mode**: When `OPENAI_API_KEY` is configured, generates structured JSON itineraries validated with Zod using the configured `OPENAI_MODEL` (default `gpt-4o-mini`).
-  - **Demo Mode**: When `OPENAI_API_KEY` is absent, generates realistic sample itineraries clearly badged as `Demo Mode Sample Itinerary`.
-  - **Error Mode**: Invalid keys, quota limits, or API timeouts surface clear error messages without pretending sample data came from live AI.
-- **3-Column Travel Workspace & Budget Breakdown**: Left summary/controls panel, center budget breakdown & day-by-day timeline (with single-day regeneration), and right sticky interactive OpenStreetMap.
-- **100% Free OpenStreetMap Stack (Zero Map Billing)**:
-  - **Leaflet + OpenStreetMap Tiles**: Interactive map with `© OpenStreetMap contributors` attribution and CSS-filtered Dark Mode support.
+- **Zero-Cost Local AI via Ollama**: Uses `AI_PROVIDER=ollama` by default (`http://localhost:11434/api/chat` with `format: "json"`), validated strictly with Zod. OpenAI remains strictly optional (`AI_PROVIDER=openai`) and is never called when Ollama is selected.
+- **Explicit Demo Mode Fallback**: Users can deliberately generate sample itineraries in Demo Mode without pretending sample data came from a live AI model.
+- **100% Free OpenStreetMap Stack**:
+  - **Leaflet + OpenStreetMap Tiles**: Interactive map with `© OpenStreetMap contributors` attribution and Dark Mode styling.
   - **Nominatim POI Search & Geocoding**: Rate-limited (~1.1s queue) and `sessionStorage`-cached geocoding + debounced POI search.
-  - **OSRM Daily Routing**: Multi-stop driving route calculation with real distance & estimated duration via the public OSRM router (with graceful handling if the public demo server is busy or rate-limited).
-  - *Note*: Public community OSM/Nominatim/OSRM endpoints are subject to fair-use limits and do not guarantee unlimited usage or uptime.
+  - **OSRM Daily Routing**: Multi-stop driving route calculation with distance & estimated duration via the public OSRM router.
+  - *Fair-Use Note*: Ollama runs on your local CPU/RAM, and public OSM/Nominatim/OSRM services are subject to community fair-use limits without guaranteed uptime or unlimited usage.
+- **3-Column Travel Workspace**: Left summary/controls panel, center budget breakdown & day-by-day timeline (with single-day regeneration), and right sticky interactive map.
 - **Saved Trips & Supabase Auth**: Email/password signup and login, session persistence, protected `/my-trips` dashboard, search/filter/sort, inline title editing, delete confirmation modal, and PostgreSQL Row Level Security (RLS).
-- **Light, Dark & System Themes**: Persistent theme preference in `localStorage` with zero-flash initial hydration.
+- **Light, Dark & System Themes**: Coastal & Daylight design system with persistent theme preference in `localStorage`.
 
 ---
 
-## Technology Stack
+## Ollama Local AI Setup (Windows)
 
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS (`Plus Jakarta Sans` + `Inter` via `next/font/google`)
-- **Validation**: Zod
-- **AI**: OpenAI API (`OPENAI_MODEL`, default `gpt-4o-mini`)
-- **Maps & Routing**: Leaflet, OpenStreetMap tiles, Nominatim POI search, OSRM routing
-- **Auth & Database**: Supabase (`@supabase/ssr`, `@supabase/supabase-js`) with PostgreSQL + RLS
-- **Icons**: Lucide React
-- **Deployment**: Vercel-ready
+1. Download and install Ollama from the official Windows installer:
+   [https://ollama.com/download/windows](https://ollama.com/download/windows)
+2. *(Recommended if your `C:` drive is low on space)* Set `OLLAMA_MODELS=D:\OllamaModels` in Windows Environment Variables before pulling models.
+3. Pull the recommended lightweight model (~2.0 GB):
+   ```powershell
+   ollama pull llama3.2:3b
+   ```
+4. Verify Ollama is running at `http://localhost:11434`:
+   ```powershell
+   ollama list
+   ```
 
 ---
 
 ## Installation & Local Development
 
 1. Open the project directory:
-   ```bash
+   ```powershell
    cd "D:\IG Projects\AI travel planner"
    ```
 2. Install dependencies:
-   ```bash
+   ```powershell
    npm install
    ```
 3. Copy the environment template:
-   ```bash
-   cp .env.example .env.local
+   ```powershell
+   copy .env.example .env.local
    ```
 4. Start the development server:
-   ```bash
+   ```powershell
    npm run dev
    ```
    Open [http://localhost:3000](http://localhost:3000).
@@ -73,24 +71,23 @@ npm run typecheck  # Run TypeScript type checker (tsc --noEmit)
 
 ---
 
-## Environment Variable Setup
-
-Create `.env.local` in the project root (never commit `.env` or `.env.local`):
+## Environment Variables (`.env.local`)
 
 ```env
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.2:3b
+
+# Optional OpenAI (never called when AI_PROVIDER=ollama)
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
+
+# Supabase Authentication & Database
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 ```
 
-*(No API key is required for OpenStreetMap, Leaflet, Nominatim, or OSRM.)*
-
-### 1. OpenAI API Setup
-- Create an API key at [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys).
-- Set `OPENAI_API_KEY` and optionally `OPENAI_MODEL` (defaults to `gpt-4o-mini`) in `.env.local`.
-
-### 2. Supabase & Database Setup
+### Supabase & Database Setup
 - Create a project at [https://supabase.com](https://supabase.com).
 - Copy your **Project URL** (`NEXT_PUBLIC_SUPABASE_URL`) and **anon public key** (`NEXT_PUBLIC_SUPABASE_ANON_KEY`) into `.env.local`.
 - Never expose `SUPABASE_SERVICE_ROLE_KEY` to the browser.
@@ -100,7 +97,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ## Deployment on Vercel
 
+> **Note**: Ollama runs locally on your computer (`localhost:11434`), so a cloud-hosted Vercel deployment cannot reach your local `localhost:11434` unless you expose a remote Ollama endpoint via `OLLAMA_BASE_URL` or set `AI_PROVIDER=demo` / `AI_PROVIDER=openai`.
+
 1. Push your repository to GitHub (`.gitignore` excludes `.env*`, `node_modules`, and `.next`).
 2. Import `https://github.com/tuhin-hash/AI_Travel_Planner.git` in [Vercel](https://vercel.com/new).
-3. Add `OPENAI_API_KEY`, `OPENAI_MODEL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in **Project Settings → Environment Variables**.
+3. Configure your environment variables in **Project Settings → Environment Variables**.
 4. Deploy.

@@ -96,6 +96,7 @@ export function TripResultsView({
           input,
           dayNumber,
           currentArea: currentDay?.area,
+          forceDemo: itinerary.isDemo,
         }),
       });
 
@@ -165,7 +166,9 @@ export function TripResultsView({
         ) : (
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-ai-teal text-brand border border-ai-teal-border">
             <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
-            Live AI Generated
+            {itinerary.provider === "ollama"
+              ? `Ollama Local AI (${itinerary.model || "llama3.2:3b"})`
+              : `Live AI (${itinerary.model || "OpenAI"})`}
           </span>
         )}
       </div>

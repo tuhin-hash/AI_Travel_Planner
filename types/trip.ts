@@ -121,6 +121,8 @@ export interface TripItinerary {
   transportationRecommendations: TransportationRecommendation[];
   days: DayItinerary[];
   isDemo: boolean;
+  provider?: "ollama" | "openai" | "demo";
+  model?: string;
   disclaimer: string;
 }
 

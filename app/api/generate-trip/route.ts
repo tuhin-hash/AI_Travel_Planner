@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { TripFormInputSchema } from "@/lib/openai/schema";
-import { generateItineraryWithAI } from "@/lib/openai/client";
+import { AIProviderError, generateItinerary } from "@/lib/ai/provider";
 import { checkRateLimit } from "@/lib/utils/rate-limit";
 
 export async function POST(request: NextRequest) {
@@ -43,13 +43,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const itinerary = await generateItineraryWithAI(parsed.data, { forceDemo });
+    const itinerary = await generateItinerary(parsed.data, { forceDemo });
 
     return NextResponse.json({
       itinerary,
       input: parsed.data,
     });
   } catch (error) {
+    if (error instanceof AIProviderError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
     const message =
       error instanceof Error
         ? error.message
