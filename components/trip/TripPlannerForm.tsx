@@ -603,7 +603,7 @@ export function TripPlannerForm() {
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
                 {aiHealth?.provider === "ollama"
-                  ? "Generating with Local AI (15–45s)..."
+                  ? "Generating with Local AI (30–120s on CPU)..."
                   : "Building Your Itinerary..."}
               </>
             ) : (

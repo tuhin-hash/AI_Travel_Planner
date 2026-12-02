@@ -119,10 +119,14 @@ export function extractAndParseJSON(rawText: string): unknown {
     const lastBrace = unfenced.lastIndexOf("}");
     if (firstBrace !== -1 && lastBrace > firstBrace) {
       const slice = unfenced.slice(firstBrace, lastBrace + 1);
-      return JSON.parse(slice);
+      try {
+        return JSON.parse(slice);
+      } catch {
+        // Fall through to AIProviderError(502)
+      }
     }
     throw new AIProviderError(
-      "Local AI model returned malformed JSON. Please try generating again.",
+      "Local AI model returned malformed or incomplete JSON. Please try generating again.",
       502
     );
   }
@@ -157,7 +161,7 @@ async function callOllamaChat(
   const model = getOllamaModel();
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 90_000);
+  const timer = setTimeout(() => controller.abort(), 300_000);
 
   try {
     const res = await fetch(`${baseUrl}/api/chat`, {
@@ -168,8 +172,11 @@ async function callOllamaChat(
         model,
         stream: false,
         format: "json",
+        keep_alive: "10m",
         options: {
-          temperature: 0.7,
+          temperature: 0.6,
+          num_ctx: 4096,
+          num_predict: 2800,
         },
         messages: [
           { role: "system", content: systemPrompt },
@@ -209,7 +216,7 @@ async function callOllamaChat(
     if (err instanceof AIProviderError) throw err;
     if (err instanceof Error && err.name === "AbortError") {
       throw new AIProviderError(
-        "Ollama timed out after 90 seconds. First-time model loading on CPU can take a moment—please retry.",
+        "Ollama timed out after 180 seconds. Local CPU generation for long trips can take a couple minutes—try fewer days or retry.",
         504
       );
     }
@@ -220,6 +227,328 @@ async function callOllamaChat(
   } finally {
     clearTimeout(timer);
   }
+}
+
+function toFiniteNumber(value: unknown, fallback = 0): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.max(0, Math.round(value));
+  }
+  if (typeof value === "string") {
+    const cleaned = value.replace(/[^0-9.-]/g, "");
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed)) return Math.max(0, Math.round(parsed));
+  }
+  return fallback;
+}
+
+function toStringValue(value: unknown, fallback = ""): string {
+  if (typeof value === "string") return value.trim() || fallback;
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return fallback;
+}
+
+function toStringArray(value: unknown, fallback: string[]): string[] {
+  if (Array.isArray(value)) {
+    const items = value
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          const obj = item as Record<string, unknown>;
+          return toStringValue(obj.name ?? obj.title ?? obj.tip ?? "");
+        }
+        return "";
+      })
+      .filter(Boolean);
+    return items.length > 0 ? items : fallback;
+  }
+  if (typeof value === "string" && value.trim()) return [value.trim()];
+  return fallback;
+}
+
+const VALID_CATEGORIES = new Set([
+  "attraction",
+  "activity",
+  "restaurant",
+  "culture",
+  "nature",
+  "shopping",
+  "relaxation",
+]);
+
+function normalizeCategory(
+  value: unknown
+):
+  | "attraction"
+  | "activity"
+  | "restaurant"
+  | "culture"
+  | "nature"
+  | "shopping"
+  | "relaxation" {
+  const s = toStringValue(value).toLowerCase();
+  if (VALID_CATEGORIES.has(s)) {
+    return s as
+      | "attraction"
+      | "activity"
+      | "restaurant"
+      | "culture"
+      | "nature"
+      | "shopping"
+      | "relaxation";
+  }
+  if (s.includes("food") || s.includes("din") || s.includes("cafe") || s.includes("eat")) {
+    return "restaurant";
+  }
+  if (s.includes("museum") || s.includes("histor") || s.includes("art")) {
+    return "culture";
+  }
+  if (s.includes("park") || s.includes("garden") || s.includes("beach")) {
+    return "nature";
+  }
+  if (s.includes("shop") || s.includes("market")) return "shopping";
+  if (s.includes("relax") || s.includes("spa") || s.includes("stroll")) {
+    return "relaxation";
+  }
+  if (s.includes("sight") || s.includes("landmark") || s.includes("tour")) {
+    return "attraction";
+  }
+  return "activity";
+}
+
+function normalizeTier(value: unknown): "Budget" | "Mid-range" | "Luxury" {
+  const s = toStringValue(value).toLowerCase();
+  if (s.includes("lux")) return "Luxury";
+  if (s.includes("mid")) return "Mid-range";
+  return "Budget";
+}
+
+function coerceActivity(
+  raw: unknown,
+  destination: string,
+  dayNumber: number,
+  slot: string,
+  index: number
+) {
+  const obj = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const name = toStringValue(obj.name, `${destination} Stop ${index + 1}`);
+  return {
+    id: toStringValue(obj.id, `ollama-d${dayNumber}-${slot}-${index + 1}`),
+    name,
+    description: toStringValue(
+      obj.description,
+      `Explore ${name} in ${destination}.`
+    ),
+    category: normalizeCategory(obj.category),
+    startTime: toStringValue(
+      obj.startTime,
+      slot === "m" ? "09:30 AM" : slot === "a" ? "02:00 PM" : "06:30 PM"
+    ),
+    duration: toStringValue(obj.duration, "2 hrs"),
+    estimatedCost: toFiniteNumber(obj.estimatedCost, 0),
+    location: toStringValue(obj.location, destination),
+    mapsQuery: toStringValue(obj.mapsQuery, `${name}, ${destination}`),
+  };
+}
+
+function coerceMeal(raw: unknown, destination: string, mealType: string) {
+  const obj = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const name = toStringValue(obj.name, `Local ${mealType} Spot`);
+  return {
+    name,
+    cuisine: toStringValue(obj.cuisine, "Local Cuisine"),
+    description: toStringValue(
+      obj.description,
+      `Recommended ${mealType.toLowerCase()} option in ${destination}.`
+    ),
+    estimatedCost: toFiniteNumber(obj.estimatedCost, 0),
+    location: toStringValue(obj.location, destination),
+    mapsQuery: toStringValue(obj.mapsQuery, `${name}, ${destination}`),
+  };
+}
+
+function coerceDay(
+  raw: unknown,
+  destination: string,
+  fallbackDayNumber: number
+) {
+  const obj = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const dayNumber = Math.max(
+    1,
+    toFiniteNumber(obj.dayNumber, fallbackDayNumber) || fallbackDayNumber
+  );
+  const mealsObj = (
+    obj.meals && typeof obj.meals === "object" ? obj.meals : {}
+  ) as Record<string, unknown>;
+
+  const morning = Array.isArray(obj.morning)
+    ? obj.morning.map((a, i) => coerceActivity(a, destination, dayNumber, "m", i))
+    : [];
+  const afternoon = Array.isArray(obj.afternoon)
+    ? obj.afternoon.map((a, i) =>
+        coerceActivity(a, destination, dayNumber, "a", i)
+      )
+    : [];
+  const evening = Array.isArray(obj.evening)
+    ? obj.evening.map((a, i) => coerceActivity(a, destination, dayNumber, "e", i))
+    : [];
+
+  return {
+    dayNumber,
+    dayTitle: toStringValue(obj.dayTitle, `Day ${dayNumber} in ${destination}`),
+    area: toStringValue(obj.area, destination),
+    morning,
+    afternoon,
+    evening,
+    meals: {
+      breakfast: coerceMeal(mealsObj.breakfast, destination, "Breakfast"),
+      lunch: coerceMeal(mealsObj.lunch, destination, "Lunch"),
+      dinner: coerceMeal(mealsObj.dinner, destination, "Dinner"),
+    },
+    estimatedDailyExpense: toFiniteNumber(obj.estimatedDailyExpense, 0),
+    travelNotes: toStringValue(
+      obj.travelNotes,
+      "Allow buffer time between stops and verify venue hours locally."
+    ),
+  };
+}
+
+function coerceItinerary(
+  raw: unknown,
+  input: TripFormInput,
+  model: string
+): Record<string, unknown> {
+  const obj = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const bb = (
+    obj.budgetBreakdown && typeof obj.budgetBreakdown === "object"
+      ? obj.budgetBreakdown
+      : {}
+  ) as Record<string, unknown>;
+
+  const rawDays = Array.isArray(obj.days) ? obj.days : [];
+  const days = rawDays.map((d, idx) => coerceDay(d, input.destination, idx + 1));
+
+  const rawStays = Array.isArray(obj.accommodationSuggestions)
+    ? obj.accommodationSuggestions
+    : [];
+  const accommodationSuggestions =
+    rawStays.length > 0
+      ? rawStays.map((s) => {
+          const st = (s && typeof s === "object" ? s : {}) as Record<
+            string,
+            unknown
+          >;
+          const name = toStringValue(
+            st.name,
+            `${input.destination} Central Stay`
+          );
+          return {
+            name,
+            tier: normalizeTier(st.tier),
+            area: toStringValue(st.area, input.destination),
+            estimatedPerNight: toFiniteNumber(st.estimatedPerNight, 0),
+            description: toStringValue(
+              st.description,
+              `Suggested ${input.accommodationPreference} accommodation in ${input.destination}.`
+            ),
+            mapsQuery: toStringValue(st.mapsQuery, `${name}, ${input.destination}`),
+          };
+        })
+      : [
+          {
+            name: `${input.destination} Central Stay`,
+            tier: normalizeTier(input.accommodationPreference),
+            area: input.destination,
+            estimatedPerNight: Math.round((input.budget * 0.35) / input.days),
+            description: `Recommended ${input.accommodationPreference} area stay in ${input.destination}.`,
+            mapsQuery: `${input.destination}`,
+          },
+        ];
+
+  const rawTransport = Array.isArray(obj.transportationRecommendations)
+    ? obj.transportationRecommendations
+    : [];
+  const transportationRecommendations =
+    rawTransport.length > 0
+      ? rawTransport.map((t) => {
+          const tr = (t && typeof t === "object" ? t : {}) as Record<
+            string,
+            unknown
+          >;
+          return {
+            mode: toStringValue(tr.mode, "Local Public Transit & Walking"),
+            details: toStringValue(
+              tr.details,
+              `Convenient local transit options around ${input.destination}.`
+            ),
+            estimatedCost: toStringValue(tr.estimatedCost, "Moderate estimate"),
+          };
+        })
+      : [
+          {
+            mode: "Public Transit & Walking",
+            details: `Use local transit and walking to move between ${input.destination} neighborhoods.`,
+            estimatedCost: "Low daily estimate",
+          },
+        ];
+
+  return {
+    tripTitle: toStringValue(
+      obj.tripTitle,
+      `${input.days}-Day ${input.destination} Itinerary`
+    ),
+    destination: toStringValue(obj.destination, input.destination),
+    country: toStringValue(obj.country, ""),
+    overview: toStringValue(
+      obj.overview,
+      `A ${input.days}-day itinerary for ${input.travelers} traveler(s) in ${input.destination}.`
+    ),
+    highlights: toStringArray(obj.highlights, [
+      `Exploring ${input.destination}`,
+    ]),
+    bestTravelTips: toStringArray(obj.bestTravelTips, [
+      "Verify venue opening hours and local transit schedules ahead of time.",
+    ]),
+    currency: input.currency,
+    totalBudget: input.budget,
+    estimatedTotalCost: toFiniteNumber(obj.estimatedTotalCost, 0),
+    remainingBudget: input.budget - toFiniteNumber(obj.estimatedTotalCost, 0),
+    budgetSummary: toStringValue(
+      obj.budgetSummary,
+      `Estimated allocation for ${input.days} days in ${input.destination}. All figures are estimates.`
+    ),
+    budgetBreakdown: {
+      accommodation: toFiniteNumber(bb.accommodation, 0),
+      food: toFiniteNumber(bb.food, 0),
+      transportation: toFiniteNumber(bb.transportation, 0),
+      activities: toFiniteNumber(bb.activities, 0),
+      shopping: toFiniteNumber(bb.shopping, 0),
+      miscellaneous: toFiniteNumber(bb.miscellaneous, 0),
+    },
+    accommodationSuggestions,
+    transportationRecommendations,
+    days,
+    isDemo: false,
+    provider: "ollama",
+    model,
+    disclaimer: toStringValue(
+      obj.disclaimer,
+      "All prices, travel times, and venue suggestions are AI-generated estimates. Verify live pricing and hours before booking."
+    ),
+  };
 }
 
 export async function generateItinerary(
@@ -254,57 +583,35 @@ export async function generateItinerary(
   // Default: Ollama local AI (never triggers OpenAI API calls)
   const model = getOllamaModel();
 
-  const systemPrompt = `You are VoyageAI, an expert travel planner.
-Generate a realistic, geographically coherent ${input.days}-day itinerary for ${input.destination} in valid JSON ONLY.
-Respect the total budget of ${input.budget} ${input.currency} for ${input.travelers} traveler(s).
-Cluster nearby places each day. Never invent live bookings or guaranteed opening hours.
-Sum of budgetBreakdown categories must equal estimatedTotalCost, and remainingBudget = totalBudget - estimatedTotalCost.
-Output strictly valid JSON matching this schema:
+  const systemPrompt = `You are VoyageAI. Generate a ${input.days}-day itinerary for ${input.destination} in compact JSON ONLY.
+Rules: max 10 words per description; 1 activity each for morning/afternoon/evening; 2 highlights; 2 bestTravelTips; 2 accommodationSuggestions; 2 transportationRecommendations.
+Budget: ${input.budget} ${input.currency} for ${input.travelers} traveler(s).
+JSON keys required:
 {
   "tripTitle": "string",
-  "destination": "${input.destination}",
   "country": "string",
   "overview": "string",
   "highlights": ["string"],
   "bestTravelTips": ["string"],
-  "currency": "${input.currency}",
-  "totalBudget": ${input.budget},
-  "estimatedTotalCost": number,
-  "remainingBudget": number,
   "budgetSummary": "string",
-  "budgetBreakdown": {
-    "accommodation": number,
-    "food": number,
-    "transportation": number,
-    "activities": number,
-    "shopping": number,
-    "miscellaneous": number
-  },
-  "accommodationSuggestions": [
-    { "name": "string", "tier": "Budget" | "Mid-range" | "Luxury", "area": "string", "estimatedPerNight": number, "description": "string", "mapsQuery": "string" }
-  ],
-  "transportationRecommendations": [
-    { "mode": "string", "details": "string", "estimatedCost": "string" }
-  ],
-  "days": [
-    {
-      "dayNumber": 1,
-      "dayTitle": "string",
-      "area": "string",
-      "morning": [{ "id": "d1-m1", "name": "string", "description": "string", "category": "attraction"|"activity"|"restaurant"|"culture"|"nature"|"shopping"|"relaxation", "startTime": "09:30 AM", "duration": "2 hrs", "estimatedCost": number, "location": "string", "mapsQuery": "string" }],
-      "afternoon": [...],
-      "evening": [...],
-      "meals": {
-        "breakfast": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" },
-        "lunch": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" },
-        "dinner": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" }
-      },
-      "estimatedDailyExpense": number,
-      "travelNotes": "string"
-    }
-  ],
-  "isDemo": false,
-  "disclaimer": "All prices, travel times, and venue suggestions are AI-generated estimates. Verify live pricing and hours before booking."
+  "budgetBreakdown": { "accommodation": 0, "food": 0, "transportation": 0, "activities": 0, "shopping": 0, "miscellaneous": 0 },
+  "accommodationSuggestions": [{ "name": "string", "tier": "Budget"|"Mid-range"|"Luxury", "area": "string", "estimatedPerNight": 0, "description": "string" }],
+  "transportationRecommendations": [{ "mode": "string", "details": "string", "estimatedCost": "string" }],
+  "days": [{
+    "dayNumber": 1,
+    "dayTitle": "string",
+    "area": "string",
+    "morning": [{ "name": "string", "description": "string", "category": "attraction"|"culture"|"nature"|"shopping"|"relaxation"|"activity", "startTime": "09:30 AM", "duration": "2 hrs", "estimatedCost": 0, "location": "string" }],
+    "afternoon": [{ "name": "string", "description": "string", "category": "attraction", "startTime": "02:00 PM", "duration": "2 hrs", "estimatedCost": 0, "location": "string" }],
+    "evening": [{ "name": "string", "description": "string", "category": "relaxation", "startTime": "06:30 PM", "duration": "1.5 hrs", "estimatedCost": 0, "location": "string" }],
+    "meals": {
+      "breakfast": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": 0, "location": "string" },
+      "lunch": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": 0, "location": "string" },
+      "dinner": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": 0, "location": "string" }
+    },
+    "estimatedDailyExpense": 0,
+    "travelNotes": "string"
+  }]
 }`;
 
   const userPrompt = `Destination: ${input.destination}
@@ -321,13 +628,9 @@ Notes: ${input.additionalPreferences || "None"}`;
 
   const rawContent = await callOllamaChat(systemPrompt, userPrompt);
   const parsedJson = extractAndParseJSON(rawContent);
+  const coerced = coerceItinerary(parsedJson, input, model);
 
-  const validated = TripItinerarySchema.safeParse({
-    ...(parsedJson as Record<string, unknown>),
-    isDemo: false,
-    provider: "ollama",
-    model,
-  });
+  const validated = TripItinerarySchema.safeParse(coerced);
 
   if (!validated.success) {
     throw new AIProviderError(
@@ -417,8 +720,9 @@ Target daily spend: ~${dailyBudgetTarget} ${input.currency}. Return ONLY valid J
 
   const rawContent = await callOllamaChat(systemPrompt, userPrompt);
   const parsedJson = extractAndParseJSON(rawContent);
+  const coercedDay = coerceDay(parsedJson, input.destination, dayNumber);
 
-  const validated = DayItinerarySchema.safeParse(parsedJson);
+  const validated = DayItinerarySchema.safeParse(coercedDay);
   if (!validated.success) {
     throw new AIProviderError(
       "Regenerated day from Ollama failed schema validation. Please retry.",
