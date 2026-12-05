@@ -28,7 +28,7 @@ export default function MyTripsPage() {
 
   const [trips, setTrips] = useState<SavedTrip[]>([]);
   const [storageMode, setStorageMode] = useState<"supabase" | "demo-local">(
-    "demo-local"
+    isConfigured ? "supabase" : "demo-local"
   );
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");

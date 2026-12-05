@@ -54,7 +54,7 @@ export function Navbar() {
         {/* Desktop Nav */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-1"
+          className="hidden lg:flex items-center gap-1"
         >
           {NAV_LINKS.map((link) => {
             const active =
@@ -65,7 +65,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
                   active
                     ? "text-brand bg-ai-teal font-semibold"
                     : "text-muted hover:text-foreground hover:bg-surface-subtle"
@@ -78,27 +78,27 @@ export function Navbar() {
         </nav>
 
         {/* Desktop Theme Switcher + Service Status + Auth & CTA */}
-        <div className="hidden md:flex items-center gap-2.5">
+        <div className="hidden lg:flex items-center gap-2.5">
           <ThemeToggle />
           <ServiceStatusBadge />
 
           {user ? (
             <>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-subtle border border-border text-xs text-muted">
+              <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-subtle border border-border text-xs text-muted">
                 <UserIcon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
                 <span className="max-w-[140px] truncate">{user.email}</span>
               </div>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-muted hover:text-foreground hover:bg-surface-subtle transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-muted hover:text-foreground hover:bg-surface-subtle transition-colors whitespace-nowrap"
               >
                 <LogOut className="w-4 h-4" strokeWidth={1.5} />
                 Sign Out
               </button>
               <Link
                 href="/plan"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Plan Trip
@@ -108,13 +108,13 @@ export function Navbar() {
             <>
               <Link
                 href="/login"
-                className="px-3.5 py-2 rounded-full text-sm font-medium text-muted hover:text-foreground hover:bg-surface-subtle transition-colors"
+                className="px-3.5 py-2 rounded-full text-sm font-medium text-muted hover:text-foreground hover:bg-surface-subtle transition-colors whitespace-nowrap"
               >
                 Sign In
               </Link>
               <Link
                 href="/plan"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold bg-brand hover:bg-brand-hover text-brand-fg transition-colors shadow-sm whitespace-nowrap"
               >
                 Get Started
               </Link>
@@ -123,7 +123,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile Controls (Compact Theme Toggle + Hamburger) */}
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-2">
           <ThemeToggle />
           <button
             type="button"
@@ -143,7 +143,7 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-border bg-surface px-4 py-4 space-y-1.5 animate-fade-in">
+        <div className="lg:hidden border-t border-border bg-surface px-4 py-4 space-y-1.5 animate-fade-in">
           {NAV_LINKS.map((link) => {
             const active =
               link.href === "/"

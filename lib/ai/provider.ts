@@ -155,7 +155,8 @@ function normalizeBudgetConsistency(
 
 async function callOllamaChat(
   systemPrompt: string,
-  userPrompt: string
+  userPrompt: string,
+  numCtx = 2560
 ): Promise<string> {
   const baseUrl = getOllamaBaseUrl();
   const model = getOllamaModel();
@@ -175,7 +176,7 @@ async function callOllamaChat(
         keep_alive: "10m",
         options: {
           temperature: 0.6,
-          num_ctx: 4096,
+          num_ctx: numCtx,
           num_predict: 2800,
         },
         messages: [
@@ -626,7 +627,11 @@ Food: ${input.foodPreference || "No preference"}
 Transport: ${input.transportationPreference || "No preference"}
 Notes: ${input.additionalPreferences || "None"}`;
 
-  const rawContent = await callOllamaChat(systemPrompt, userPrompt);
+  const rawContent = await callOllamaChat(
+    systemPrompt,
+    userPrompt,
+    input.days > 5 ? 4096 : 2560
+  );
   const parsedJson = extractAndParseJSON(rawContent);
   const coerced = coerceItinerary(parsedJson, input, model);
 
@@ -694,21 +699,20 @@ export async function regenerateDay(
   const model = getOllamaModel();
   const dailyBudgetTarget = Math.round((input.budget * 0.88) / input.days);
 
-  const systemPrompt = `You are VoyageAI. Regenerate ONLY Day ${dayNumber} of a ${input.days}-day trip to ${input.destination} for ${input.travelers} traveler(s).
-Target daily spend: ~${dailyBudgetTarget} ${input.currency}. Return ONLY valid JSON:
+  const systemPrompt = `You are VoyageAI. Regenerate Day ${dayNumber} for ${input.destination} (${input.travelers} travelers, ~${dailyBudgetTarget} ${input.currency} daily spend) in compact JSON ONLY. Max 10 words per description; 1 activity per slot.
 {
   "dayNumber": ${dayNumber},
   "dayTitle": "string",
   "area": "string",
-  "morning": [{ "id": "string", "name": "string", "description": "string", "category": "attraction"|"activity"|"restaurant"|"culture"|"nature"|"shopping"|"relaxation", "startTime": "string", "duration": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" }],
-  "afternoon": [...],
-  "evening": [...],
+  "morning": [{ "name": "string", "description": "string", "category": "attraction"|"culture"|"nature"|"shopping"|"relaxation"|"activity", "startTime": "09:30 AM", "duration": "2 hrs", "estimatedCost": 0, "location": "string" }],
+  "afternoon": [{ "name": "string", "description": "string", "category": "attraction", "startTime": "02:00 PM", "duration": "2 hrs", "estimatedCost": 0, "location": "string" }],
+  "evening": [{ "name": "string", "description": "string", "category": "relaxation", "startTime": "06:30 PM", "duration": "1.5 hrs", "estimatedCost": 0, "location": "string" }],
   "meals": {
-    "breakfast": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" },
-    "lunch": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" },
-    "dinner": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": number, "location": "string", "mapsQuery": "string" }
+    "breakfast": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": 0, "location": "string" },
+    "lunch": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": 0, "location": "string" },
+    "dinner": { "name": "string", "cuisine": "string", "description": "string", "estimatedCost": 0, "location": "string" }
   },
-  "estimatedDailyExpense": number,
+  "estimatedDailyExpense": 0,
   "travelNotes": "string"
 }`;
 
@@ -718,7 +722,11 @@ Target daily spend: ~${dailyBudgetTarget} ${input.currency}. Return ONLY valid J
     input.foodPreference || "No preference"
   }. Transport: ${input.transportationPreference || "No preference"}.`;
 
-  const rawContent = await callOllamaChat(systemPrompt, userPrompt);
+  const rawContent = await callOllamaChat(
+    systemPrompt,
+    userPrompt,
+    input.days > 5 ? 4096 : 2560
+  );
   const parsedJson = extractAndParseJSON(rawContent);
   const coercedDay = coerceDay(parsedJson, input.destination, dayNumber);
 

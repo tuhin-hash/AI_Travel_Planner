@@ -8,11 +8,13 @@ import {
   getSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
+import { useAuth } from "@/components/ui/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user, loading: authLoading, signOut } = useAuth();
   const { showToast } = useToast();
   const configured = isSupabaseConfigured();
 
@@ -57,7 +59,11 @@ function LoginForm() {
         type: "success",
       });
 
-      const nextPath = searchParams.get("next") || "/my-trips";
+      const rawNext = searchParams.get("next") || "/my-trips";
+      const nextPath =
+        rawNext.startsWith("/") && !rawNext.startsWith("//")
+          ? rawNext
+          : "/my-trips";
       router.push(nextPath);
       router.refresh();
     } catch (err) {
@@ -66,6 +72,45 @@ function LoginForm() {
       setLoading(false);
     }
   };
+
+  if (!authLoading && user) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 animate-fade-in">
+        <div className="card-surface p-8 space-y-6 text-center">
+          <div className="w-11 h-11 mx-auto rounded-xl bg-brand flex items-center justify-center">
+            <Compass className="w-6 h-6 text-brand-fg" strokeWidth={1.75} />
+          </div>
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-extrabold text-foreground">
+              Already signed in
+            </h1>
+            <p className="text-sm text-muted">
+              You are signed in as{" "}
+              <span className="font-medium text-foreground">{user.email}</span>.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Link
+              href="/my-trips"
+              className="flex-1 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-brand-fg font-semibold text-sm transition-colors"
+            >
+              Go to My Trips
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                router.refresh();
+              }}
+              className="flex-1 inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-border bg-surface-subtle hover:bg-surface text-foreground font-semibold text-sm transition-colors"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md px-4 py-16 animate-fade-in">

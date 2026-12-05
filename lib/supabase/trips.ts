@@ -182,6 +182,11 @@ export async function updateTripTitle(
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in to update saved trips.");
+
       const updatePayload: { title: string; itinerary?: TripItinerary } = {
         title: cleanTitle,
       };
@@ -195,6 +200,7 @@ export async function updateTripTitle(
         .from("trips")
         .update(updatePayload)
         .eq("id", id)
+        .eq("user_id", user.id)
         .select("*")
         .single();
 
@@ -224,6 +230,11 @@ export async function updateTripItinerary(
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in to update saved trips.");
+
       const { data, error } = await supabase
         .from("trips")
         .update({
@@ -232,6 +243,7 @@ export async function updateTripItinerary(
           title: itinerary.tripTitle,
         })
         .eq("id", id)
+        .eq("user_id", user.id)
         .select("*")
         .single();
 
@@ -259,7 +271,16 @@ export async function deleteSavedTrip(id: string): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
-      const { error } = await supabase.from("trips").delete().eq("id", id);
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please sign in to delete saved trips.");
+
+      const { error } = await supabase
+        .from("trips")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", user.id);
       if (error) throw new Error(error.message);
       return;
     }

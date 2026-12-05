@@ -91,7 +91,7 @@ export function BudgetBreakdown({
           </p>
         </div>
         <span
-          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border self-start sm:self-auto ${
+          className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border self-start sm:self-auto whitespace-nowrap shrink-0 ${
             overBudget
               ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800"
               : "bg-ai-teal text-brand border-ai-teal-border"
